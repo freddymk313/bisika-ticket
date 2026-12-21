@@ -1,0 +1,9 @@
+{
+  "name": "@bisika/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  
+  "scripts": { "typecheck": "tsc", "test": "vitest run" }, "devDependencies": { "vitest": "^3" }
+}
