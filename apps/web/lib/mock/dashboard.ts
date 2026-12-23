@@ -31,6 +31,8 @@ export type AgencyKpi = {
   ticketsDelta: string
   parcelsRegistered: number
   parcelsDelta: string
+  busesReady: number
+  busesTotal: number
   departuresTotal: number
   departuresReady: number
   departuresActive: number
@@ -84,9 +86,11 @@ export const LAST_SYNC_LABEL = "21 déc. 2026 à 14:32"
 export const KPI_BY_AGENCY: Record<AgencyId, AgencyKpi> = {
   all: {
     ticketsSold: 312,
-    ticketsDelta: "+9 % vs hier",
-    parcelsRegistered: 74,
-    parcelsDelta: "+11 vs hier",
+    ticketsDelta: "+9 %",
+    parcelsRegistered: 142,
+    parcelsDelta: "+11 %",
+    busesReady: 9,
+    busesTotal: 15,
     departuresTotal: 24,
     departuresReady: 4,
     departuresActive: 8,
@@ -96,9 +100,11 @@ export const KPI_BY_AGENCY: Record<AgencyId, AgencyKpi> = {
   },
   lsh: {
     ticketsSold: 148,
-    ticketsDelta: "+12 % vs hier",
-    parcelsRegistered: 37,
-    parcelsDelta: "+4 vs hier",
+    ticketsDelta: "+12 %",
+    parcelsRegistered: 87,
+    parcelsDelta: "+8 %",
+    busesReady: 5,
+    busesTotal: 8,
     departuresTotal: 12,
     departuresReady: 2,
     departuresActive: 4,
@@ -108,9 +114,11 @@ export const KPI_BY_AGENCY: Record<AgencyId, AgencyKpi> = {
   },
   kol: {
     ticketsSold: 64,
-    ticketsDelta: "Synchro en attente",
-    parcelsRegistered: 14,
-    parcelsDelta: "+2 vs hier",
+    ticketsDelta: "En attente",
+    parcelsRegistered: 24,
+    parcelsDelta: "+4 %",
+    busesReady: 2,
+    busesTotal: 3,
     departuresTotal: 5,
     departuresReady: 1,
     departuresActive: 2,
@@ -120,9 +128,11 @@ export const KPI_BY_AGENCY: Record<AgencyId, AgencyKpi> = {
   },
   lik: {
     ticketsSold: 58,
-    ticketsDelta: "+6 % vs hier",
-    parcelsRegistered: 13,
-    parcelsDelta: "+3 vs hier",
+    ticketsDelta: "+6 %",
+    parcelsRegistered: 18,
+    parcelsDelta: "+5 %",
+    busesReady: 1,
+    busesTotal: 2,
     departuresTotal: 4,
     departuresReady: 1,
     departuresActive: 1,
@@ -132,9 +142,11 @@ export const KPI_BY_AGENCY: Record<AgencyId, AgencyKpi> = {
   },
   kas: {
     ticketsSold: 42,
-    ticketsDelta: "+3 % vs hier",
-    parcelsRegistered: 10,
-    parcelsDelta: "+2 vs hier",
+    ticketsDelta: "+3 %",
+    parcelsRegistered: 13,
+    parcelsDelta: "+2 %",
+    busesReady: 1,
+    busesTotal: 2,
     departuresTotal: 3,
     departuresReady: 0,
     departuresActive: 1,

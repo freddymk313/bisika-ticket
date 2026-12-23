@@ -6,52 +6,33 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppSidebar, type NavSectionId } from "./app-sidebar"
 import { AppHeader } from "./app-header"
 import {
-  DEFAULT_AGENCY_ID,
-  OPERATIONAL_ALERTS,
   AGENCIES,
+  DEFAULT_AGENCY_ID,
   type AgencyId,
-  type OperationalAlert,
 } from "@/lib/mock/dashboard"
 import { TERMINALS } from "@/lib/mock/terminals"
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview"
 
 const NAV_TITLES: Record<NavSectionId, string> = {
   dashboard: "Tableau de bord",
-  billetterie: "Billetterie",
+  ventes: "Ventes",
   colis: "Colis",
   departs: "Départs",
-  agences: "Agences",
-  flotte: "Flotte",
-  itineraires: "Itinéraires et tarifs",
-  caisse: "Caisse",
   rapports: "Rapports",
-  utilisateurs: "Utilisateurs",
-  terminaux: "Terminaux",
   parametres: "Paramètres",
 }
 
 const SECTION_SCROLL_MAP: Partial<Record<NavSectionId, string>> = {
   dashboard: "section-top",
+  ventes: "section-sales",
   departs: "section-departures",
-  colis: "section-parcels",
-  caisse: "section-finance",
-  rapports: "section-finance",
-  terminaux: "section-terminals",
 }
 
 export function DashboardShell() {
   const [activeNav, setActiveNav] = React.useState<NavSectionId>("dashboard")
   const [selectedAgency, setSelectedAgency] =
     React.useState<AgencyId>(DEFAULT_AGENCY_ID)
-  const [searchQuery, setSearchQuery] = React.useState("")
-  const [focusedAlert, setFocusedAlert] =
-    React.useState<OperationalAlert | null>(null)
   const [moduleNotice, setModuleNotice] = React.useState<string | null>(null)
-
-  const filteredAlerts = React.useMemo(() => {
-    if (selectedAgency === "all") return OPERATIONAL_ALERTS
-    return OPERATIONAL_ALERTS.filter((a) => a.agencyId === selectedAgency)
-  }, [selectedAgency])
 
   const filteredTerminals = React.useMemo(() => {
     if (selectedAgency === "all") return TERMINALS
@@ -74,20 +55,29 @@ export function DashboardShell() {
     const targetId = SECTION_SCROLL_MAP[id]
     if (targetId) {
       setModuleNotice(null)
-      const element = document.getElementById(targetId)
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth", block: "start" })
-      }
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" })
     } else {
       setModuleNotice(
-        `Le module « ${NAV_TITLES[id]} » sera raccordé après la validation du tableau de bord V1.0. Les données affichées ci-dessous sont une démonstration.`
+        `Le module « ${NAV_TITLES[id]} » sera raccordé prochainement. La vue principale présente les données de démonstration.`
       )
     }
   }, [])
 
   return (
     <TooltipProvider delayDuration={150}>
-      <SidebarProvider defaultOpen>
+      <SidebarProvider
+        defaultOpen
+        style={
+          {
+            "--sidebar-width": "15rem",
+            "--sidebar": "var(--brand-navy)",
+            "--sidebar-foreground": "#ffffff",
+            "--sidebar-border": "rgba(255, 255, 255, 0.1)",
+          } as React.CSSProperties
+        }
+      >
         <AppSidebar
           activeNav={activeNav}
           onSelectNav={handleSelectNav}
@@ -97,15 +87,11 @@ export function DashboardShell() {
             setModuleNotice(null)
           }}
         />
-        <SidebarInset className="min-w-0 bg-background">
+        <SidebarInset className="min-w-0 bg-brand-surface">
           <AppHeader
             pageTitle={NAV_TITLES[activeNav]}
             selectedAgency={selectedAgency}
             onSelectAgency={setSelectedAgency}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            alerts={filteredAlerts}
-            onAlertClick={(alert) => setFocusedAlert(alert)}
             onSelectNav={handleSelectNav}
             hasOfflineTerminal={hasOfflineTerminal}
             lastSyncTime={lastSyncTime}
@@ -114,11 +100,6 @@ export function DashboardShell() {
             <DashboardOverview
               selectedAgency={selectedAgency}
               onSelectAgency={setSelectedAgency}
-              searchQuery={searchQuery}
-              onClearSearch={() => setSearchQuery("")}
-              alerts={filteredAlerts}
-              focusedAlert={focusedAlert}
-              onFocusedAlertChange={setFocusedAlert}
               moduleNotice={moduleNotice}
               onDismissModuleNotice={() => setModuleNotice(null)}
               lastSyncTime={lastSyncTime}
