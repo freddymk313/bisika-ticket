@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/components/layout/dashboard-shell"
+import { LoginView } from "@/components/auth/login-view"
 
-export default function Home() {
-  return <DashboardShell />
+export default function HomePage() {
+  return <LoginView />
 }

@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
+  ArrowRight,
   Bus,
   CheckCircle2,
-  Info,
   MapPin,
   Package,
   Ticket,
@@ -22,6 +23,14 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -36,6 +45,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Separator } from "@/components/ui/separator"
+import { useAppState } from "@/components/providers/app-state-provider"
 import {
   AGENCIES,
   KPI_BY_AGENCY,
@@ -43,21 +53,11 @@ import {
   type AgencyId,
 } from "@/lib/mock/dashboard"
 import {
-  DEPARTURES,
   DEPARTURE_STATUS_LABELS,
-  type Departure,
   type DepartureStatus,
 } from "@/lib/mock/departures"
 import { FINANCE_BY_AGENCY } from "@/lib/mock/finance"
 import { cn } from "@/lib/utils"
-
-interface DashboardOverviewProps {
-  selectedAgency: AgencyId
-  onSelectAgency: (agency: AgencyId) => void
-  moduleNotice: string | null
-  onDismissModuleNotice: () => void
-  lastSyncTime: string
-}
 
 const STATUS_BADGE_CLASSES: Record<DepartureStatus, string> = {
   prevu: "bg-secondary text-brand-navy",
@@ -75,16 +75,18 @@ const SHORT_STATUS_LABELS: Record<DepartureStatus, string> = {
   arrive: "Arrivé",
 }
 
-export function DashboardOverview({
-  selectedAgency,
-  onSelectAgency,
-  moduleNotice,
-  onDismissModuleNotice,
-  lastSyncTime,
-}: DashboardOverviewProps) {
-  const [departuresState, setDeparturesState] =
-    React.useState<Departure[]>(DEPARTURES)
+export function DashboardOverview() {
+  const {
+    selectedAgency,
+    setSelectedAgency,
+    departures,
+    updateDepartureStatus,
+  } = useAppState()
+
   const [selectedDepartureId, setSelectedDepartureId] = React.useState<
+    string | null
+  >(null)
+  const [confirmDepartureId, setConfirmDepartureId] = React.useState<
     string | null
   >(null)
   const [actionFeedback, setActionFeedback] = React.useState<string | null>(
@@ -97,39 +99,36 @@ export function DashboardOverview({
   const upcomingDepartures = React.useMemo(() => {
     const list =
       selectedAgency === "all"
-        ? departuresState
-        : departuresState.filter((d) => d.agencyId === selectedAgency)
+        ? departures
+        : departures.filter((d) => d.agencyId === selectedAgency)
     return list.slice(0, 3)
-  }, [departuresState, selectedAgency])
+  }, [departures, selectedAgency])
 
   const selectedDeparture = React.useMemo(
-    () => departuresState.find((d) => d.id === selectedDepartureId) ?? null,
-    [departuresState, selectedDepartureId]
+    () => departures.find((d) => d.id === selectedDepartureId) ?? null,
+    [departures, selectedDepartureId]
   )
 
-  const handleConfirmDeparture = React.useCallback(
-    (departureId: string) => {
-      setDeparturesState((prev) =>
-        prev.map((dep) =>
-          dep.id === departureId ? { ...dep, status: "parti" } : dep
-        )
-      )
-      const found = departuresState.find((d) => d.id === departureId)
-      if (found) {
-        setActionFeedback(
-          `Départ ${found.origin} → ${found.destination} (${found.scheduledTime}) confirmé au statut « Parti » (démo).`
-        )
-      }
-    },
-    [departuresState]
+  const confirmDeparture = React.useMemo(
+    () => departures.find((d) => d.id === confirmDepartureId) ?? null,
+    [departures, confirmDepartureId]
   )
+
+  const handleConfirmDeparture = React.useCallback(() => {
+    if (!confirmDeparture) return
+    updateDepartureStatus(confirmDeparture.id, "parti")
+    setActionFeedback(
+      `Départ ${confirmDeparture.origin} → ${confirmDeparture.destination} (${confirmDeparture.scheduledTime}) confirmé au statut « Parti » (démo).`
+    )
+    setConfirmDepartureId(null)
+  }, [confirmDeparture, updateDepartureStatus])
 
   return (
     <div className="flex w-full flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:hidden">
         <Select
           value={selectedAgency}
-          onValueChange={(value) => onSelectAgency(value as AgencyId)}
+          onValueChange={(value) => setSelectedAgency(value as AgencyId)}
         >
           <SelectTrigger
             className="h-9 w-full rounded-xl border border-border bg-card text-xs font-medium"
@@ -150,23 +149,6 @@ export function DashboardOverview({
           </SelectContent>
         </Select>
       </div>
-
-      {moduleNotice && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-brand-navy/15 bg-card px-4 py-3 text-xs text-foreground">
-          <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 size-4 shrink-0 text-brand-navy" />
-            <p className="leading-relaxed">{moduleNotice}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onDismissModuleNotice}
-            className="shrink-0 cursor-pointer rounded-md p-0.5 text-muted-foreground hover:text-foreground"
-            aria-label="Fermer le message"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
 
       {actionFeedback && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-green/30 bg-brand-green/10 px-4 py-3 text-xs text-foreground">
@@ -233,12 +215,19 @@ export function DashboardOverview({
         <div className="min-w-0 lg:col-span-1">
           <Card
             id="section-departures"
-            className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 md:py-4 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0"
+            className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0 md:py-4"
           >
-            <CardHeader className="px-5 pt-5 pb-3">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 px-5 pt-5 pb-3">
               <CardTitle className="font-heading text-base font-bold text-brand-navy">
                 Prochains départs
               </CardTitle>
+              <Link
+                href="/departures"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-navy/80 transition-colors hover:text-brand-orange"
+              >
+                Voir tout
+                <ArrowRight className="size-3" />
+              </Link>
             </CardHeader>
 
             <CardContent className="flex flex-1 flex-col divide-y divide-border px-5 pt-0 pb-3">
@@ -247,7 +236,7 @@ export function DashboardOverview({
                   key={departure.id}
                   type="button"
                   onClick={() => setSelectedDepartureId(departure.id)}
-                  className="flex w-full cursor-pointer items-start gap-3 py-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex w-full cursor-pointer items-start gap-3 py-4 text-left transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-navy/8 text-brand-navy">
                     <Bus className="size-4" />
@@ -366,15 +355,22 @@ export function DashboardOverview({
                     <Button
                       size="sm"
                       onClick={() =>
-                        handleConfirmDeparture(selectedDeparture.id)
+                        setConfirmDepartureId(selectedDeparture.id)
                       }
-                      className="mt-3 h-9 w-full rounded-xl bg-brand-orange text-xs font-semibold text-brand-navy hover:bg-brand-orange/90"
+                      className="mt-3 h-9 w-full rounded-xl bg-brand-orange text-xs font-semibold text-white hover:bg-brand-orange/90"
                     >
                       <CheckCircle2 className="size-4" />
-                      Confirmer le départ réel (démo)
+                      Confirmer le départ réel
                     </Button>
                   </div>
                 )}
+
+                <Button variant="outline" size="sm" asChild className="h-9 rounded-xl text-xs font-medium">
+                  <Link href={`/departures/${selectedDeparture.id}`}>
+                    Ouvrir la fiche complète du départ
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
 
                 <Separator />
 
@@ -409,6 +405,56 @@ export function DashboardOverview({
           )}
         </SheetContent>
       </Sheet>
+
+      <Dialog
+        open={Boolean(confirmDeparture)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDepartureId(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirmer le départ réel</DialogTitle>
+            <DialogDescription>
+              Cette action manuelle fait passer le départ au statut « Parti ».
+              Elle confirme que le véhicule quitte effectivement l&apos;agence.
+            </DialogDescription>
+          </DialogHeader>
+          {confirmDeparture && (
+            <div className="rounded-xl border border-border bg-muted/35 p-3.5 text-xs">
+              <p className="font-heading text-sm font-bold text-brand-navy">
+                {confirmDeparture.origin} → {confirmDeparture.destination}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                {confirmDeparture.reference} · {confirmDeparture.scheduledTime}
+              </p>
+              <p className="mt-1.5 text-foreground tabular-nums">
+                {confirmDeparture.passengersCount} / {confirmDeparture.capacity}{" "}
+                passagers · {confirmDeparture.parcelsCount} colis ·{" "}
+                {confirmDeparture.vehicleCode}
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDepartureId(null)}
+              className="h-9 rounded-xl text-xs"
+            >
+              Annuler
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleConfirmDeparture}
+              className="h-9 rounded-xl bg-brand-orange text-xs font-semibold text-white hover:bg-brand-orange/90"
+            >
+              <CheckCircle2 className="size-3.5" />
+              Confirmer « Parti »
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

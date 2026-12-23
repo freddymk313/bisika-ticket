@@ -2,13 +2,12 @@
 
 import * as React from "react"
 import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import {
   BarChart3,
   Bus,
-  Building2,
-  ChevronsUpDown,
   Home,
-  MapPin,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -25,20 +24,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import {
-  AGENCIES,
-  CURRENT_USER,
-  type AgencyId,
-} from "@/lib/mock/dashboard"
 import { cn } from "@/lib/utils"
 
 export type NavSectionId =
@@ -52,42 +37,32 @@ export type NavSectionId =
 type NavItem = {
   id: NavSectionId
   label: string
+  href: string
   icon: React.ComponentType<{ className?: string }>
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: "dashboard", label: "Tableau de bord", icon: Home },
-  { id: "ventes", label: "Ventes", icon: ShoppingCart },
-  { id: "colis", label: "Colis", icon: Package },
-  { id: "departs", label: "Départs", icon: Bus },
-  { id: "rapports", label: "Rapports", icon: BarChart3 },
-  { id: "parametres", label: "Paramètres", icon: Settings },
+export const NAV_ITEMS: NavItem[] = [
+  { id: "dashboard", label: "Tableau de bord", href: "/dashboard", icon: Home },
+  { id: "ventes", label: "Ventes", href: "/sales", icon: ShoppingCart },
+  { id: "colis", label: "Colis", href: "/parcels", icon: Package },
+  { id: "departs", label: "Départs", href: "/departures", icon: Bus },
+  { id: "rapports", label: "Rapports", href: "/reports", icon: BarChart3 },
+  { id: "parametres", label: "Paramètres", href: "/settings", icon: Settings },
 ]
 
-interface AppSidebarProps {
-  activeNav: NavSectionId
-  onSelectNav: (id: NavSectionId) => void
-  selectedAgency: AgencyId
-  onSelectAgency: (agency: AgencyId) => void
+export function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/dashboard") {
+    return pathname === "/dashboard" || pathname === "/"
+  }
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function AppSidebar({
-  activeNav,
-  onSelectNav,
-  selectedAgency,
-  onSelectAgency,
-}: AppSidebarProps) {
+export function AppSidebar() {
+  const pathname = usePathname()
   const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar()
   const isCollapsed = state === "collapsed" && !isMobile
 
-  const selectedAgencyLabel =
-    selectedAgency === "all"
-      ? "Toutes les agences"
-      : (AGENCIES.find((a) => a.id === selectedAgency)?.name ??
-        "Agence de Lubumbashi")
-
-  const handleNavClick = (id: NavSectionId) => {
-    onSelectNav(id)
+  const handleLinkClick = () => {
     if (isMobile) {
       setOpenMobile(false)
     }
@@ -106,25 +81,25 @@ export function AppSidebar({
             isCollapsed && "items-center px-3 pt-4 pb-3"
           )}
         >
-          <button
-            type="button"
-            onClick={() => handleNavClick("dashboard")}
+          <Link
+            href="/dashboard"
+            onClick={handleLinkClick}
             className={cn(
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-lg",
               isCollapsed ? "flex items-center justify-center p-0" : "w-full"
             )}
             aria-label="Bisika Ticket — Tableau de bord"
           >
             {isCollapsed ? (
-              // collapsed logo
-                <Image
-                  src="/images/bisika-mobile-logo.png"
-                  alt="Bisika Ticket"
-                  width={512}
-                  height={512}
-                  unoptimized
-                  priority
-                  className="size-13 object-contain"
-                />
+              <Image
+                src="/images/bisika-mobile-logo.png"
+                alt="Bisika Ticket"
+                width={512}
+                height={512}
+                unoptimized
+                priority
+                className="size-13 object-contain"
+              />
             ) : (
               <Image
                 src="/images/bisika-logo.png"
@@ -136,36 +111,38 @@ export function AppSidebar({
                 className="h-14 w-auto object-contain"
               />
             )}
-          </button>
+          </Link>
         </SidebarHeader>
 
         <SidebarContent className="px-3 py-4 group-data-[collapsible=icon]:px-3.5">
           <SidebarMenu className="gap-1.5 group-data-[collapsible=icon]:items-center">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
-              const isActive = activeNav === item.id
+              const isActive = isNavItemActive(pathname, item.href)
               return (
                 <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton
+                    asChild
                     isActive={isActive}
                     tooltip={item.label}
-                    onClick={() => handleNavClick(item.id)}
                     className={cn(
                       "h-10.5 cursor-pointer rounded-md px-3 text-[13.5px] text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-orange group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&_svg]:size-5!",
                       isActive
-                        ? "bg-brand-orange font-semibold text-white hover:bg-brand-orange/95 hover:text-brand-navy active:bg-brand-orange active:text-brand-navy data-active:bg-brand-orange data-active:font-semibold data-active:text-brand-navy"
+                        ? "bg-brand-orange font-semibold text-white hover:bg-brand-orange/90 hover:text-white active:bg-brand-orange active:text-white data-active:bg-brand-orange data-active:font-semibold data-active:text-white"
                         : "font-medium text-white/85 hover:bg-white/10 hover:text-white active:bg-white/15 active:text-white"
                     )}
                   >
-                    <Icon
-                      className={cn(
-                        "size-10 shrink-0",
-                        isActive ? "text-white" : "text-white/80"
-                      )}
-                    />
-                    <span className="text-white group-data-[collapsible=icon]:hidden">
-                      {item.label}
-                    </span>
+                    <Link href={item.href} onClick={handleLinkClick}>
+                      <Icon
+                        className={cn(
+                          "size-4 shrink-0",
+                          isActive ? "text-white" : "text-white/80"
+                        )}
+                      />
+                      <span className="text-white group-data-[collapsible=icon]:hidden">
+                        {item.label}
+                      </span>
+                    </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )
@@ -174,7 +151,6 @@ export function AppSidebar({
         </SidebarContent>
 
         <SidebarFooter className={cn(isCollapsed && "px-3.5")}>
-
           {!isMobile && (
             <button
               type="button"
