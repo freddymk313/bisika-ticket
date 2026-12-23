@@ -103,30 +103,28 @@ export function AppSidebar({
         <SidebarHeader
           className={cn(
             "px-4 pt-5 pb-4",
-            isCollapsed && "items-center px-2 pt-4 pb-3"
+            isCollapsed && "items-center px-3 pt-4 pb-3"
           )}
         >
           <button
             type="button"
             onClick={() => handleNavClick("dashboard")}
             className={cn(
-              "flex cursor-pointer items-center justify-center rounded-xl bg-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
-              isCollapsed ? "size-9 overflow-hidden p-1" : "w-full px-3 py-2"
+              isCollapsed ? "flex items-center justify-center p-0" : "w-full"
             )}
             aria-label="Bisika Ticket — Tableau de bord"
           >
             {isCollapsed ? (
-              <div className="relative h-7 w-7 overflow-hidden">
+              // collapsed logo
                 <Image
-                  src="/images/bisika-logo.png"
+                  src="/images/bisika-mobile-logo.png"
                   alt="Bisika Ticket"
-                  width={564}
-                  height={204}
+                  width={512}
+                  height={512}
                   unoptimized
                   priority
-                  className="h-7 w-auto max-w-none object-contain object-left"
+                  className="size-13 object-contain"
                 />
-              </div>
             ) : (
               <Image
                 src="/images/bisika-logo.png"
@@ -135,14 +133,14 @@ export function AppSidebar({
                 height={204}
                 unoptimized
                 priority
-                className="h-9 w-auto object-contain"
+                className="h-14 w-auto object-contain"
               />
             )}
           </button>
         </SidebarHeader>
 
-        <SidebarContent className="px-3 py-2 group-data-[collapsible=icon]:px-2">
-          <SidebarMenu className="gap-1.5">
+        <SidebarContent className="px-3 py-4 group-data-[collapsible=icon]:px-3.5">
+          <SidebarMenu className="gap-1.5 group-data-[collapsible=icon]:items-center">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const isActive = activeNav === item.id
@@ -153,19 +151,21 @@ export function AppSidebar({
                     tooltip={item.label}
                     onClick={() => handleNavClick(item.id)}
                     className={cn(
-                      "h-10 cursor-pointer rounded-xl px-3 text-[13.5px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-orange",
+                      "h-10.5 cursor-pointer rounded-md px-3 text-[13.5px] text-white transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand-orange group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&_svg]:size-5!",
                       isActive
-                        ? "bg-brand-orange font-semibold text-brand-navy hover:bg-brand-orange/95 hover:text-brand-navy active:bg-brand-orange active:text-brand-navy data-active:bg-brand-orange data-active:font-semibold data-active:text-brand-navy"
+                        ? "bg-brand-orange font-semibold text-white hover:bg-brand-orange/95 hover:text-brand-navy active:bg-brand-orange active:text-brand-navy data-active:bg-brand-orange data-active:font-semibold data-active:text-brand-navy"
                         : "font-medium text-white/85 hover:bg-white/10 hover:text-white active:bg-white/15 active:text-white"
                     )}
                   >
                     <Icon
                       className={cn(
-                        "size-4 shrink-0",
-                        isActive ? "text-brand-navy" : "text-white/80"
+                        "size-10 shrink-0",
+                        isActive ? "text-white" : "text-white/80"
                       )}
                     />
-                    <span>{item.label}</span>
+                    <span className="text-white group-data-[collapsible=icon]:hidden">
+                      {item.label}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )
@@ -173,88 +173,14 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarContent>
 
-        <SidebarFooter className="mt-auto gap-2 border-t border-white/10 p-3 group-data-[collapsible=icon]:p-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-white/8 p-2 text-left transition-colors hover:bg-white/14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
-                  isCollapsed && "justify-center bg-transparent p-1.5"
-                )}
-                aria-label="Changer d'agence"
-              >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/12 text-brand-orange">
-                  <MapPin className="size-4" />
-                </div>
-                {!isCollapsed && (
-                  <>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] leading-tight text-white/60">
-                        {CURRENT_USER.company}
-                      </p>
-                      <p className="truncate text-xs font-medium text-white">
-                        {selectedAgencyLabel}
-                      </p>
-                    </div>
-                    <ChevronsUpDown className="size-3.5 shrink-0 text-white/60" />
-                  </>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-60">
-              <DropdownMenuLabel>Sélectionner une agence</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onSelectAgency("all")}>
-                <Building2 className="size-4 text-muted-foreground" />
-                <span className="flex-1">Toutes les agences</span>
-                {selectedAgency === "all" && (
-                  <span className="text-xs font-semibold text-brand-orange">
-                    Active
-                  </span>
-                )}
-              </DropdownMenuItem>
-              {AGENCIES.map((agency) => (
-                <DropdownMenuItem
-                  key={agency.id}
-                  onClick={() => onSelectAgency(agency.id)}
-                >
-                  <MapPin className="size-4 text-muted-foreground" />
-                  <span className="flex-1 truncate">{agency.name}</span>
-                  {selectedAgency === agency.id && (
-                    <span className="text-xs font-semibold text-brand-orange">
-                      Active
-                    </span>
-                  )}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {!isCollapsed && (
-            <div className="flex items-center gap-2.5 rounded-xl px-1.5 py-1">
-              <Avatar className="size-8 shrink-0 border border-white/15">
-                <AvatarFallback className="bg-white/15 text-xs font-semibold text-white">
-                  {CURRENT_USER.initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">
-                  {CURRENT_USER.name}
-                </p>
-                <p className="truncate text-[11px] text-white/65">
-                  {CURRENT_USER.role}
-                </p>
-              </div>
-            </div>
-          )}
+        <SidebarFooter className={cn(isCollapsed && "px-3.5")}>
 
           {!isMobile && (
             <button
               type="button"
               onClick={toggleSidebar}
               className={cn(
-                "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
+                "flex h-10.5 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange",
                 isCollapsed && "justify-center px-0"
               )}
               aria-label={
@@ -264,7 +190,7 @@ export function AppSidebar({
               }
             >
               {isCollapsed ? (
-                <PanelLeftOpen className="size-4 shrink-0" />
+                <PanelLeftOpen className="size-5 shrink-0" />
               ) : (
                 <>
                   <PanelLeftClose className="size-4 shrink-0" />

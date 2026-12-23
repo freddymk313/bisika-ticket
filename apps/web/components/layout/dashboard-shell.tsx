@@ -72,6 +72,7 @@ export function DashboardShell() {
         style={
           {
             "--sidebar-width": "15rem",
+            "--sidebar-width-icon": "4.75rem",
             "--sidebar": "var(--brand-navy)",
             "--sidebar-foreground": "#ffffff",
             "--sidebar-border": "rgba(255, 255, 255, 0.1)",
