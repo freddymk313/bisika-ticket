@@ -194,7 +194,9 @@
 ======================================== */
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
     @apply border-border outline-ring/50;
   }
 
@@ -223,5 +225,24 @@
   textarea,
   select {
     font: inherit;
+  }
+}
+
+@layer utilities {
+  .tabular-nums-lining {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+@media print {
+  .no-print,
+  [data-slot="sidebar"],
+  header {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #0b2d5b !important;
   }
 }

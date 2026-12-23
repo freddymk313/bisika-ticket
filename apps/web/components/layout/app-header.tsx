@@ -51,10 +51,10 @@ export function AppHeader({
   lastSyncTime,
 }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <SidebarTrigger className="size-8 shrink-0 text-muted-foreground hover:text-brand-navy" />
-        <h1 className="truncate font-heading text-lg font-bold tracking-tight text-brand-navy sm:text-xl">
+    <header className="sticky top-0 z-20 flex h-19 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6">
+      <div className="flex min-w-0 items-center">
+        <SidebarTrigger className="h-16 block md:hidden shrink-0 border-2 text-muted-foreground hover:text-brand-navy" />
+        <h1 className="*truncate font-heading md:text-lg font-bold tracking-tight text-brand-navy sm:text-xl">
           {pageTitle}
         </h1>
       </div>
