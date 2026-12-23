@@ -125,7 +125,7 @@ export function DashboardOverview({
   )
 
   return (
-    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-5 p-4 sm:p-6">
+    <div className="flex w-full flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:hidden">
         <Select
           value={selectedAgency}
@@ -187,7 +187,7 @@ export function DashboardOverview({
 
       <section
         aria-label="Indicateurs principaux"
-        className="grid grid-cols-1 gap-4 md:grid-cols-3"
+        className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-3 md:overflow-visible"
       >
         <KpiCard
           title="Ventes aujourd'hui"
@@ -199,6 +199,7 @@ export function DashboardOverview({
           }
           icon={Ticket}
           iconTone="navy"
+          className="h-auto w-full shrink-0 snap-start md:h-full md:w-auto"
         />
         <KpiCard
           title="Colis traités"
@@ -207,6 +208,7 @@ export function DashboardOverview({
           deltaTone="positive"
           icon={Package}
           iconTone="orange"
+          className="h-auto w-full shrink-0 snap-start md:h-full md:w-auto"
         />
         <KpiCard
           title="Bus prêts"
@@ -219,6 +221,7 @@ export function DashboardOverview({
           deltaTone="neutral"
           icon={Bus}
           iconTone="green"
+          className="h-auto w-full shrink-0 snap-start md:h-full md:w-auto"
         />
       </section>
 
@@ -230,7 +233,7 @@ export function DashboardOverview({
         <div className="min-w-0 lg:col-span-1">
           <Card
             id="section-departures"
-            className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0"
+            className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 md:py-4 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0"
           >
             <CardHeader className="px-5 pt-5 pb-3">
               <CardTitle className="font-heading text-base font-bold text-brand-navy">
@@ -282,10 +285,6 @@ export function DashboardOverview({
           </Card>
         </div>
       </div>
-
-      <p className="text-right text-[11px] text-muted-foreground tabular-nums">
-        Données de démonstration · Dernière synchronisation à {lastSyncTime}
-      </p>
 
       <Sheet
         open={Boolean(selectedDeparture)}

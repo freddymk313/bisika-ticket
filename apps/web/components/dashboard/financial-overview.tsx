@@ -49,7 +49,7 @@ export function FinancialOverview({ finance }: FinancialOverviewProps) {
   return (
     <Card
       id="section-sales"
-      className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0"
+      className="h-full gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 md:py-4 shadow-[0_1px_2px_rgba(11,45,91,0.04)] ring-0"
     >
       <CardHeader className="flex flex-col gap-3 px-5 pt-5 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">

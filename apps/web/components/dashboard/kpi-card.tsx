@@ -41,7 +41,7 @@ export function KpiCard({
   return (
     <div
       className={cn(
-        "flex h-full min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-[0_1px_2px_rgba(11,45,91,0.04)]",
+        "flex h-full min-w-0 items-center gap-4 rounded-xl border border-border bg-card py-5 md:py-7 px-5 shadow-[0_1px_2px_rgba(11,45,91,0.04)]",
         className
       )}
     >
