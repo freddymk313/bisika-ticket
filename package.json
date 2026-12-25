@@ -2,12 +2,12 @@
   "name": "bisika-ticket",
   "private": true,
   "scripts": {
-    "dev": "npm run dev --workspace=apps/web",
-    "build": "npm run build --workspace=apps/web",
-    "start": "npm run start --workspace=apps/web",
-    "lint": "npm run lint --workspace=apps/web",
+    "dev": "pnpm run dev --workspace=apps/web",
+    "build": "pnpm run build --workspace=apps/web",
+    "start": "pnpm run start --workspace=apps/web",
+    "lint": "pnpm run lint --workspace=apps/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "pnpm run test --workspaces --if-present"
   },
   "devDependencies": {
     "typescript": "^5"
