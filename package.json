@@ -7,16 +7,16 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "corepack pnpm --config.verify-deps-before-run=false --filter web dev",
-    "build": "corepack pnpm --config.verify-deps-before-run=false --filter web build",
-    "start": "corepack pnpm --config.verify-deps-before-run=false --filter web start",
-    "lint": "corepack pnpm --config.verify-deps-before-run=false --filter web lint",
-    "typecheck": "corepack pnpm --config.verify-deps-before-run=false -r --if-present run typecheck",
-    "test": "corepack pnpm --config.verify-deps-before-run=false -r --if-present run test",
-    "db:generate:pg": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:generate:pg",
-    "db:migrate:pg": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:migrate:pg",
-    "db:generate:sqlite": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:generate:sqlite",
-    "db:studio": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:studio"
+    "dev": "node scripts/run-ws.mjs --filter web dev",
+    "build": "node scripts/run-ws.mjs --filter web build",
+    "start": "node scripts/run-ws.mjs --filter web start",
+    "lint": "node scripts/run-ws.mjs --filter web lint",
+    "typecheck": "node scripts/run-ws.mjs --all typecheck",
+    "test": "node scripts/run-ws.mjs --all test",
+    "db:generate:pg": "node scripts/run-ws.mjs --filter @bisika/database db:generate:pg",
+    "db:migrate:pg": "node scripts/run-ws.mjs --filter @bisika/database db:migrate:pg",
+    "db:generate:sqlite": "node scripts/run-ws.mjs --filter @bisika/database db:generate:sqlite",
+    "db:studio": "node scripts/run-ws.mjs --filter @bisika/database db:studio"
   },
   "devDependencies": {
     "typescript": "^5"

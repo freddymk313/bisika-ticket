@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import {
   AlertCircle,
   ArrowLeft,
@@ -15,17 +16,27 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 export function ResetPasswordView() {
+  const searchParams = useSearchParams()
+  const token = searchParams.get("token")?.trim() ?? ""
+
   const [password, setPassword] = React.useState("")
   const [confirm, setConfirm] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [showConfirm, setShowConfirm] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [done, setDone] = React.useState(false)
+  const [doneMessage, setDoneMessage] = React.useState<string | null>(null)
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
+
+    if (!token) {
+      setError(
+        "Lien de réinitialisation incomplet ou expiré. Veuillez effectuer une nouvelle demande."
+      )
+      return
+    }
     if (password.length < 8) {
       setError("Le mot de passe doit contenir au moins 8 caractères.")
       return
@@ -34,11 +45,42 @@ export function ResetPasswordView() {
       setError("Les deux mots de passe ne correspondent pas.")
       return
     }
+
     setLoading(true)
-    window.setTimeout(() => {
+    try {
+      const response = await fetch("/api/v1/auth/reset-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          token,
+          newPassword: password,
+        }),
+      })
+
+      const data = (await response.json().catch(() => null)) as {
+        message?: string
+        error?: { message?: string }
+      } | null
+
+      if (!response.ok) {
+        setError(
+          data?.error?.message ?? "Lien de réinitialisation invalide ou expiré."
+        )
+        return
+      }
+
+      setDoneMessage(
+        data?.message ??
+          "Votre mot de passe a été mis à jour. Veuillez vous reconnecter."
+      )
+    } catch {
+      setError("Impossible de contacter le serveur. Veuillez réessayer.")
+    } finally {
       setLoading(false)
-      setDone(true)
-    }, 500)
+    }
   }
 
   return (
@@ -46,18 +88,15 @@ export function ResetPasswordView() {
       title="Réinitialiser le mot de passe"
       subtitle="Choisissez un nouveau mot de passe d'au moins 8 caractères pour votre compte."
     >
-      {done ? (
+      {doneMessage ? (
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-2.5 rounded-xl border border-brand-green/30 bg-brand-green/10 px-3.5 py-3 text-xs text-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-green" />
             <div className="space-y-1">
               <p className="font-semibold text-brand-navy">
-                Mot de passe mis à jour (démonstration)
+                Mot de passe mis à jour
               </p>
-              <p className="text-muted-foreground">
-                Vous pouvez maintenant vous connecter avec votre nouveau mot de
-                passe.
-              </p>
+              <p className="text-muted-foreground">{doneMessage}</p>
             </div>
           </div>
 
@@ -67,6 +106,34 @@ export function ResetPasswordView() {
           >
             <Link href="/login">Retour à la connexion</Link>
           </Button>
+        </div>
+      ) : !token ? (
+        <div className="flex flex-col gap-4">
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-xs text-destructive"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Ce lien de réinitialisation est incomplet ou expiré. Veuillez
+              demander un nouveau lien.
+            </span>
+          </div>
+
+          <Button
+            asChild
+            className="h-10 w-full rounded-xl bg-brand-navy text-sm font-semibold text-white hover:bg-brand-navy/92"
+          >
+            <Link href="/forgot-password">Demander un nouveau lien</Link>
+          </Button>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-brand-navy transition-colors"
+          >
+            <ArrowLeft className="size-3.5" />
+            Retour à la connexion
+          </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>

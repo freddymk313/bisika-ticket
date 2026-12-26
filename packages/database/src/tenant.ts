@@ -168,7 +168,29 @@ export interface LoginUserLookupRow {
   passwordHash: string | null;
 }
 
+export interface PlatformAdminLoginLookupRow {
+  platformAdminId: string;
+  role: PlatformRole;
+  status: "active" | "disabled";
+  passwordHash: string;
+}
+
+export interface ResolvedPasswordResetTokenRow {
+  tokenId: string;
+  organizationId: string;
+  userId: string;
+  orgStatus: "active" | "suspended";
+  userStatus: "invited" | "active" | "disabled";
+}
+
 const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
+const orgStatusValues = new Set<"active" | "suspended">(["active", "suspended"]);
+const userStatusValues = new Set<"invited" | "active" | "disabled">([
+  "invited",
+  "active",
+  "disabled",
+]);
+const platformAdminStatusValues = new Set<"active" | "disabled">(["active", "disabled"]);
 const tenantRoleValues = new Set<TenantRole>([
   "owner",
   "agency_manager",
@@ -204,7 +226,16 @@ export async function resolveAuthSessionByTokenHash(
   const organizationId = uuidSchema.safeParse(row.organizationId);
   const userId = uuidSchema.safeParse(row.userId);
   const role = String(row.role) as TenantRole;
-  if (!sessionId.success || !organizationId.success || !userId.success || !tenantRoleValues.has(role)) {
+  const userStatus = String(row.userStatus) as ResolvedAuthSessionRow["userStatus"];
+  const orgStatus = String(row.orgStatus) as ResolvedAuthSessionRow["orgStatus"];
+  if (
+    !sessionId.success ||
+    !organizationId.success ||
+    !userId.success ||
+    !tenantRoleValues.has(role) ||
+    !userStatusValues.has(userStatus) ||
+    !orgStatusValues.has(orgStatus)
+  ) {
     return null;
   }
 
@@ -223,8 +254,8 @@ export async function resolveAuthSessionByTokenHash(
     userId: userId.data,
     activeAgencyId: activeAgencyParsed?.success ? activeAgencyParsed.data : null,
     role,
-    userStatus: row.userStatus as ResolvedAuthSessionRow["userStatus"],
-    orgStatus: row.orgStatus as ResolvedAuthSessionRow["orgStatus"],
+    userStatus,
+    orgStatus,
     assignedAgencyIds,
   };
 }
@@ -249,7 +280,13 @@ export async function resolvePlatformSessionByTokenHash(
   const sessionId = uuidSchema.safeParse(row.sessionId);
   const platformAdminId = uuidSchema.safeParse(row.platformAdminId);
   const role = String(row.role) as PlatformRole;
-  if (!sessionId.success || !platformAdminId.success || !platformRoleValues.has(role)) {
+  const status = String(row.status) as ResolvedPlatformSessionRow["status"];
+  if (
+    !sessionId.success ||
+    !platformAdminId.success ||
+    !platformRoleValues.has(role) ||
+    !platformAdminStatusValues.has(status)
+  ) {
     return null;
   }
 
@@ -257,7 +294,7 @@ export async function resolvePlatformSessionByTokenHash(
     sessionId: sessionId.data,
     platformAdminId: platformAdminId.data,
     role,
-    status: row.status as ResolvedPlatformSessionRow["status"],
+    status,
   };
 }
 
@@ -281,12 +318,107 @@ export async function lookupLoginUserByOrgAndEmail(
   const row = result?.rows?.[0];
   if (!row) return null;
 
+  const userId = uuidSchema.safeParse(row.userId);
+  const organizationId = uuidSchema.safeParse(row.organizationId);
+  const orgStatus = String(row.orgStatus) as LoginUserLookupRow["orgStatus"];
+  const userStatus = String(row.userStatus) as LoginUserLookupRow["userStatus"];
+  const role = String(row.role) as TenantRole;
+  if (
+    !userId.success ||
+    !organizationId.success ||
+    !orgStatusValues.has(orgStatus) ||
+    !userStatusValues.has(userStatus) ||
+    !tenantRoleValues.has(role)
+  ) {
+    return null;
+  }
+
   return {
-    userId: String(row.userId),
-    organizationId: String(row.organizationId),
-    orgStatus: row.orgStatus as LoginUserLookupRow["orgStatus"],
-    userStatus: row.userStatus as LoginUserLookupRow["userStatus"],
-    role: row.role as TenantRole,
+    userId: userId.data,
+    organizationId: organizationId.data,
+    orgStatus,
+    userStatus,
+    role,
     passwordHash: row.passwordHash ? String(row.passwordHash) : null,
+  };
+}
+
+export async function lookupPlatformAdminByEmail(
+  db: ExecutableTx,
+  email: string,
+): Promise<PlatformAdminLoginLookupRow | null> {
+  if (!email.trim()) return null;
+  const result = (await db.execute(sql`
+    SELECT
+      platform_admin_id AS "platformAdminId",
+      role,
+      status,
+      password_hash AS "passwordHash"
+    FROM public.bisika_lookup_platform_admin_login(${email})
+  `)) as { rows?: Array<Record<string, unknown>> };
+
+  const row = result?.rows?.[0];
+  if (!row) return null;
+
+  const platformAdminId = uuidSchema.safeParse(row.platformAdminId);
+  const role = String(row.role) as PlatformRole;
+  const status = String(row.status) as PlatformAdminLoginLookupRow["status"];
+  if (
+    !platformAdminId.success ||
+    !platformRoleValues.has(role) ||
+    !platformAdminStatusValues.has(status) ||
+    typeof row.passwordHash !== "string" ||
+    row.passwordHash.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    platformAdminId: platformAdminId.data,
+    role,
+    status,
+    passwordHash: row.passwordHash,
+  };
+}
+
+export async function resolvePasswordResetTokenByHash(
+  db: ExecutableTx,
+  tokenHash: string,
+): Promise<ResolvedPasswordResetTokenRow | null> {
+  if (!sha256HexSchema.safeParse(tokenHash).success) return null;
+  const result = (await db.execute(sql`
+    SELECT
+      token_id AS "tokenId",
+      organization_id AS "organizationId",
+      user_id AS "userId",
+      org_status AS "orgStatus",
+      user_status AS "userStatus"
+    FROM public.bisika_resolve_password_reset_token(${tokenHash})
+  `)) as { rows?: Array<Record<string, unknown>> };
+
+  const row = result?.rows?.[0];
+  if (!row) return null;
+
+  const tokenId = uuidSchema.safeParse(row.tokenId);
+  const organizationId = uuidSchema.safeParse(row.organizationId);
+  const userId = uuidSchema.safeParse(row.userId);
+  const orgStatus = String(row.orgStatus) as ResolvedPasswordResetTokenRow["orgStatus"];
+  const userStatus = String(row.userStatus) as ResolvedPasswordResetTokenRow["userStatus"];
+  if (
+    !tokenId.success ||
+    !organizationId.success ||
+    !userId.success ||
+    !orgStatusValues.has(orgStatus) ||
+    !userStatusValues.has(userStatus)
+  ) {
+    return null;
+  }
+
+  return {
+    tokenId: tokenId.data,
+    organizationId: organizationId.data,
+    userId: userId.data,
+    orgStatus,
+    userStatus,
   };
 }

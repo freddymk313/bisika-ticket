@@ -15,6 +15,13 @@
       "when": 1798243031314,
       "tag": "0001_rls_and_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798246000000,
+      "tag": "0002_password_reset_lookup",
+      "breakpoints": true
     }
   ]
 }

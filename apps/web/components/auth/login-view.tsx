@@ -10,42 +10,69 @@ import { Input } from "@/components/ui/input"
 
 export function LoginView() {
   const router = useRouter()
-  const [identifier, setIdentifier] = React.useState(
-    "p.mwamba@katanga-express.cd"
-  )
-  const [password, setPassword] = React.useState("Bisika2026!")
+  const [orgSlug, setOrgSlug] = React.useState("")
+  const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
-  const [rememberMe, setRememberMe] = React.useState(true)
+  const [rememberMe, setRememberMe] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
 
-    const trimmedId = identifier.trim()
-    if (!trimmedId) {
-      setError("Veuillez saisir votre adresse e-mail ou identifiant.")
+    const trimmedSlug = orgSlug.trim().toLowerCase()
+    const trimmedEmail = email.trim().toLowerCase()
+
+    if (!trimmedSlug || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(trimmedSlug)) {
+      setError("Veuillez saisir un identifiant de compagnie valide.")
       return
     }
-    if (password.trim().length < 4) {
-      setError(
-        "Identifiants invalides. Vérifiez votre mot de passe et réessayez."
-      )
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Veuillez saisir une adresse e-mail valide.")
+      return
+    }
+    if (!password) {
+      setError("Veuillez saisir votre mot de passe.")
       return
     }
 
     setLoading(true)
-    window.setTimeout(() => {
-      if (password.trim().toLowerCase() === "error") {
-        setLoading(false)
+    try {
+      const response = await fetch("/api/v1/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orgSlug: trimmedSlug,
+          email: trimmedEmail,
+          password,
+          rememberMe,
+        }),
+      })
+
+      const data = (await response.json().catch(() => null)) as {
+        error?: { message?: string }
+      } | null
+
+      if (!response.ok) {
         setError(
-          "Identifiants incorrects. Veuillez vérifier vos informations de connexion."
+          data?.error?.message ??
+            "Identifiants incorrects ou compte indisponible."
         )
         return
       }
+
       router.push("/dashboard")
-    }, 550)
+      router.refresh()
+    } catch {
+      setError("Impossible de contacter le serveur. Veuillez réessayer.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -66,17 +93,38 @@ export function LoginView() {
 
         <div className="flex flex-col gap-1.5">
           <label
-            htmlFor="login-identifier"
+            htmlFor="login-org-slug"
             className="text-xs font-medium text-foreground"
           >
-            E-mail ou identifiant
+            Identifiant de compagnie
           </label>
           <Input
-            id="login-identifier"
+            id="login-org-slug"
             type="text"
-            autoComplete="username"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            autoComplete="organization"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={orgSlug}
+            onChange={(e) => setOrgSlug(e.target.value)}
+            placeholder="ex. katanga-express"
+            className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+            required
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="login-email"
+            className="text-xs font-medium text-foreground"
+          >
+            Adresse e-mail
+          </label>
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="nom@compagnie.cd"
             className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
             required
@@ -135,7 +183,7 @@ export function LoginView() {
             onChange={(e) => setRememberMe(e.target.checked)}
             className="size-4 rounded border-border accent-brand-navy"
           />
-          <span>Se souvenir de moi</span>
+          <span>Rester connecté sur cet appareil</span>
         </label>
 
         <Button
@@ -154,8 +202,7 @@ export function LoginView() {
         </Button>
 
         <p className="text-center text-[11px] leading-snug text-muted-foreground">
-          Accès réservé au personnel autorisé. Les identifiants préremplis
-          ouvrent la démonstration.
+          Accès réservé au personnel autorisé des compagnies partenaires.
         </p>
       </form>
     </AuthShell>

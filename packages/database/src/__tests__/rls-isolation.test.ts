@@ -9,7 +9,9 @@ import * as schema from "../schema/postgres/index";
 import * as relations from "../schema/postgres/relations";
 import {
   lookupLoginUserByOrgAndEmail,
+  lookupPlatformAdminByEmail,
   resolveAuthSessionByTokenHash,
+  resolvePasswordResetTokenByHash,
   resolvePlatformSessionByTokenHash,
   verifyRuntimeRoleSafety,
   withPlatformAdminTx,
@@ -68,6 +70,9 @@ const PLATFORM_ADMIN_ID = "90000000-0000-4000-8000-000000000001";
 const VALID_SESSION_TOKEN_HASH_A = "a".repeat(64);
 const REVOKED_SESSION_TOKEN_HASH_A = "b".repeat(64);
 const VALID_PLATFORM_TOKEN_HASH = "c".repeat(64);
+const VALID_RESET_TOKEN_HASH_A = "d".repeat(64);
+const USED_RESET_TOKEN_HASH_A = "e".repeat(64);
+const EXPIRED_RESET_TOKEN_HASH_A = "f".repeat(64);
 
 function splitDrizzleStatements(filePath: string): string[] {
   const raw = readFileSync(filePath, "utf8");
@@ -92,6 +97,10 @@ describe("PostgreSQL RLS, multi-tenant isolation, constraints & pooling safety",
     }
     const m1 = splitDrizzleStatements(resolve(MIGRATIONS_DIR, "0001_rls_and_security.sql"));
     for (const stmt of m1) {
+      await pg.exec(stmt);
+    }
+    const m2 = splitDrizzleStatements(resolve(MIGRATIONS_DIR, "0002_password_reset_lookup.sql"));
+    for (const stmt of m2) {
       await pg.exec(stmt);
     }
 
@@ -127,6 +136,11 @@ describe("PostgreSQL RLS, multi-tenant isolation, constraints & pooling safety",
       INSERT INTO auth_sessions (organization_id, user_id, active_agency_id, token_hash, expires_at, revoked_at) VALUES
         ('${ORG_A}', '${USER_A}', '${AGENCY_A}', '${VALID_SESSION_TOKEN_HASH_A}', now() + interval '1 day', NULL),
         ('${ORG_A}', '${USER_A}', '${AGENCY_A}', '${REVOKED_SESSION_TOKEN_HASH_A}', now() + interval '1 day', now());
+
+      INSERT INTO password_reset_tokens (organization_id, user_id, token_hash, expires_at, used_at) VALUES
+        ('${ORG_A}', '${USER_A}', '${VALID_RESET_TOKEN_HASH_A}', now() + interval '30 minutes', NULL),
+        ('${ORG_A}', '${USER_A}', '${USED_RESET_TOKEN_HASH_A}', now() + interval '30 minutes', now()),
+        ('${ORG_A}', '${USER_A}', '${EXPIRED_RESET_TOKEN_HASH_A}', now() - interval '5 minutes', NULL);
 
       INSERT INTO devices (id, organization_id, agency_id, terminal_code, installation_id, label) VALUES
         ('${DEVICE_A}', '${ORG_A}', '${AGENCY_A}', 'G01', '13100000-0000-4000-8000-000000000001', 'Terminal A1'),
@@ -560,8 +574,165 @@ describe("PostgreSQL RLS, multi-tenant isolation, constraints & pooling safety",
     expect(loginB?.organizationId).toBe(ORG_B);
     expect(loginB?.passwordHash).toBe("scrypt:hashB");
 
-    // Confirm raw table read is still blocked outside tenant context.
+    // Platform admin lookup returns only platform admin credentials, never company users.
+    const platformAdminLogin = await lookupPlatformAdminByEmail(db, "OPS@bisika.cd");
+    expect(platformAdminLogin).not.toBeNull();
+    expect(platformAdminLogin?.platformAdminId).toBe(PLATFORM_ADMIN_ID);
+    expect(platformAdminLogin?.role).toBe("super_admin");
+    expect(platformAdminLogin?.status).toBe("active");
+    expect(await lookupPlatformAdminByEmail(db, "admin@shared-example.cd")).toBeNull();
+
+    // Password reset token lookup returns only active, unused, unexpired tokens.
+    const validReset = await resolvePasswordResetTokenByHash(db, VALID_RESET_TOKEN_HASH_A);
+    expect(validReset).not.toBeNull();
+    expect(validReset?.organizationId).toBe(ORG_A);
+    expect(validReset?.userId).toBe(USER_A);
+    expect(validReset?.orgStatus).toBe("active");
+    expect(validReset?.userStatus).toBe("active");
+    expect(await resolvePasswordResetTokenByHash(db, USED_RESET_TOKEN_HASH_A)).toBeNull();
+    expect(await resolvePasswordResetTokenByHash(db, EXPIRED_RESET_TOKEN_HASH_A)).toBeNull();
+    expect(await resolvePasswordResetTokenByHash(db, "not-a-sha256-hex")).toBeNull();
+
+    // Confirm raw table reads are still blocked outside tenant context.
     const rawCount = await db.execute(sql`SELECT count(*)::int AS c FROM auth_sessions`);
     expect(Number(rawCount.rows[0]?.c)).toBe(0);
+    const rawResetCount = await db.execute(
+      sql`SELECT count(*)::int AS c FROM password_reset_tokens`,
+    );
+    expect(Number(rawResetCount.rows[0]?.c)).toBe(0);
+
+    // Confirm Organization B cannot read or consume Organization A password reset tokens.
+    const orgBResetTokens = await withTenantTx(
+      db,
+      { organizationId: ORG_B, userId: USER_B },
+      async (tx) => tx.select().from(schema.passwordResetTokens),
+    );
+    expect(orgBResetTokens).toHaveLength(0);
+  });
+
+  it("executes auth repository session, password reset, and platform admin flows under bisika_app RLS", async () => {
+    const authRepo = await import("../auth-repository");
+    const now = new Date();
+    const expires = new Date(now.getTime() + 3600_000);
+    const loginHash = "1".repeat(64);
+    const resetHash = "2".repeat(64);
+    const platformHash = "3".repeat(64);
+
+    // 1. Create tenant login session + audit log inside withTenantTx
+    const profile = await withTenantTx(
+      db,
+      { organizationId: ORG_A, userId: USER_A },
+      async (tx) =>
+        authRepo.createTenantLoginSession(tx as never, {
+          organizationId: ORG_A,
+          userId: USER_A,
+          role: "owner",
+          tokenHash: loginHash,
+          ipAddress: "127.0.0.1",
+          userAgent: "vitest",
+          expiresAt: expires,
+          now,
+          upgradedPasswordHash: null,
+          rememberMe: false,
+        }),
+    );
+    expect(profile?.organization.id).toBe(ORG_A);
+    expect(profile?.user.id).toBe(USER_A);
+
+    const resolvedSession = await resolveAuthSessionByTokenHash(db, loginHash);
+    expect(resolvedSession).not.toBeNull();
+
+    // 2. Issue password reset token & consume atomically (must revoke active login session!)
+    const target = await withTenantTx(
+      db,
+      { organizationId: ORG_A, userId: USER_A },
+      async (tx) =>
+        authRepo.issuePasswordResetToken(tx as never, {
+          organizationId: ORG_A,
+          userId: USER_A,
+          tokenHash: resetHash,
+          expiresAt: expires,
+          now,
+        }),
+    );
+    expect(target?.to).toBe("admin@shared-example.cd");
+    expect(target?.organizationDisplayName).toBe("Katanga Express");
+
+    const resolvedReset = await resolvePasswordResetTokenByHash(db, resetHash);
+    expect(resolvedReset).not.toBeNull();
+
+    // Org B cannot consume Org A's reset token under RLS.
+    const crossOrgConsume = await withTenantTx(
+      db,
+      { organizationId: ORG_B, userId: USER_B },
+      async (tx) =>
+        authRepo.consumePasswordResetAndRevokeSessions(tx as never, {
+          organizationId: ORG_A,
+          userId: USER_A,
+          tokenId: resolvedReset!.tokenId,
+          newPasswordHash: "v1$scrypt$cross-org-denied",
+          now,
+        }),
+    );
+    expect(crossOrgConsume.consumed).toBe(false);
+
+    // Org A consumes reset token -> revokes active login session!
+    const consumed = await withTenantTx(
+      db,
+      { organizationId: ORG_A, userId: USER_A },
+      async (tx) =>
+        authRepo.consumePasswordResetAndRevokeSessions(tx as never, {
+          organizationId: ORG_A,
+          userId: USER_A,
+          tokenId: resolvedReset!.tokenId,
+          newPasswordHash: "v1$scrypt$updated-hash",
+          now,
+        }),
+    );
+    expect(consumed.consumed).toBe(true);
+    expect(consumed.revokedSessionsCount).toBeGreaterThanOrEqual(1);
+    expect(await resolveAuthSessionByTokenHash(db, loginHash)).toBeNull();
+    expect(await resolvePasswordResetTokenByHash(db, resetHash)).toBeNull();
+
+    // 3. Platform admin login session + profile + logout under withPlatformAdminTx
+    const admin = await withPlatformAdminTx(
+      db,
+      { platformAdminId: PLATFORM_ADMIN_ID, role: "super_admin" },
+      async (tx) =>
+        authRepo.createPlatformLoginSession(tx as never, {
+          platformAdminId: PLATFORM_ADMIN_ID,
+          tokenHash: platformHash,
+          ipAddress: "127.0.0.1",
+          userAgent: "vitest",
+          expiresAt: expires,
+          now,
+          upgradedPasswordHash: null,
+        }),
+    );
+    expect(admin?.id).toBe(PLATFORM_ADMIN_ID);
+
+    const platformSession = await resolvePlatformSessionByTokenHash(db, platformHash);
+    expect(platformSession).not.toBeNull();
+
+    const fetchedAdmin = await withPlatformAdminTx(
+      db,
+      { platformAdminId: PLATFORM_ADMIN_ID, role: "super_admin" },
+      async (tx) => authRepo.findSafePlatformAdminProfile(tx as never, PLATFORM_ADMIN_ID),
+    );
+    expect(fetchedAdmin?.email).toBe("ops@bisika.cd");
+
+    const revoked = await withPlatformAdminTx(
+      db,
+      { platformAdminId: PLATFORM_ADMIN_ID, role: "super_admin" },
+      async (tx) =>
+        authRepo.revokePlatformSessionById(tx as never, {
+          platformAdminId: PLATFORM_ADMIN_ID,
+          sessionId: platformSession!.sessionId,
+          now,
+          source: "cookie",
+        }),
+    );
+    expect(revoked).toBe(true);
+    expect(await resolvePlatformSessionByTokenHash(db, platformHash)).toBeNull();
   });
 });

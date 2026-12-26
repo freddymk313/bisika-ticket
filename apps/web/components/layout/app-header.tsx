@@ -169,7 +169,17 @@ export function AppHeader({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => router.push("/login")}
+              onClick={async () => {
+                try {
+                  await fetch("/api/v1/auth/logout", {
+                    method: "POST",
+                    credentials: "same-origin",
+                  })
+                } finally {
+                  router.push("/login")
+                  router.refresh()
+                }
+              }}
             >
               <LogOut className="size-4" />
               <span>Se déconnecter</span>

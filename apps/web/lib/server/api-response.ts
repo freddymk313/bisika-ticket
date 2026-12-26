@@ -3,11 +3,20 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { DatabaseFoundationError } from "@bisika/database";
 
-export function jsonOk<T>(data: T, status = 200): NextResponse {
-  return NextResponse.json(data, { status });
+export function jsonOk<T>(
+  data: T,
+  status = 200,
+  headers?: HeadersInit,
+): NextResponse {
+  return NextResponse.json(data, { status, headers });
 }
 
-export function jsonError(code: string, message: string, status: number): NextResponse {
+export function jsonError(
+  code: string,
+  message: string,
+  status: number,
+  headers?: HeadersInit,
+): NextResponse {
   return NextResponse.json(
     {
       error: {
@@ -15,7 +24,7 @@ export function jsonError(code: string, message: string, status: number): NextRe
         message,
       },
     },
-    { status },
+    { status, headers },
   );
 }
 

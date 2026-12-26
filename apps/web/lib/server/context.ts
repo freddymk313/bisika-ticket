@@ -14,8 +14,14 @@ import {
 import type { BisikaPgTransaction } from "@bisika/database/client";
 import { getVerifiedRuntimeDb } from "./db";
 import { getTrustedOrigins } from "./env";
-import { authenticatePlatformRequest, authenticateTenantRequest } from "./auth";
-import { handleApiError } from "./api-response";
+import {
+  PLATFORM_SESSION_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  authenticatePlatformRequest,
+  authenticateTenantRequest,
+  extractSessionToken,
+} from "./auth";
+import { handleApiError, jsonError } from "./api-response";
 
 export interface TenantHandlerContext {
   request: Request;
@@ -28,15 +34,18 @@ export interface TenantRouteOptions {
   permission: TenantPermission;
   /** Optional agencyId resolver (e.g. from validated URL param) checked strictly against user assignments. */
   resolveRequestedAgencyId?: (request: Request) => string | null | undefined;
+  /** Defaults to true (fail-closed). Set to false only for self-identity endpoints like GET /auth/me. */
+  requireAgencyAssignment?: boolean;
 }
 
 /**
- * Wraps future tenant API Route Handlers with:
- * 1. Verified NOBYPASSRLS runtime DB pool.
- * 2. Strict server-side session authentication (never trusts client organizationId).
- * 3. Tenant role permission check.
- * 4. Agency assignment validation (fail-closed).
- * 5. Transaction-local PostgreSQL RLS context (`SET LOCAL`).
+ * Wraps tenant API Route Handlers with:
+ * 1. Early 401 rejection when no session token is present (no wasted DB roundtrip).
+ * 2. Verified NOBYPASSRLS runtime DB pool.
+ * 3. Strict server-side session authentication (never trusts client organizationId).
+ * 4. Tenant role permission check.
+ * 5. Agency assignment validation (fail-closed by default).
+ * 6. Transaction-local PostgreSQL RLS context (`SET LOCAL`).
  */
 export function withTenantApi(
   options: TenantRouteOptions,
@@ -44,6 +53,12 @@ export function withTenantApi(
 ) {
   return async function routeHandler(request: Request): Promise<NextResponse> {
     try {
+      if (!extractSessionToken(request, SESSION_COOKIE_NAME)) {
+        return jsonError("unauthorized", "Session utilisateur absente ou invalide.", 401, {
+          "Cache-Control": "no-store",
+        });
+      }
+
       const db = await getVerifiedRuntimeDb();
       const { identity } = await authenticateTenantRequest(request, db, {
         trustedOrigins: getTrustedOrigins(),
@@ -51,7 +66,14 @@ export function withTenantApi(
       assertPermission(identity, options.permission);
 
       const requestedAgencyId = options.resolveRequestedAgencyId?.(request);
-      const agencyScope = resolveEffectiveAgencyScope(identity, requestedAgencyId);
+      const requireAgency = options.requireAgencyAssignment ?? true;
+      const agencyScope =
+        !requireAgency &&
+        !requestedAgencyId &&
+        identity.role !== "owner" &&
+        identity.assignedAgencyIds.length === 0
+          ? { mode: "restricted" as const, agencyIds: [] as string[] }
+          : resolveEffectiveAgencyScope(identity, requestedAgencyId);
 
       return await withTenantTx(
         db,
@@ -75,7 +97,7 @@ export interface PlatformRouteOptions {
 }
 
 /**
- * Wraps future Bisika platform-administration Route Handlers.
+ * Wraps Bisika platform-administration Route Handlers.
  * Strictly isolated from transport-company permissions and tenant operational data.
  */
 export function withPlatformApi(
@@ -84,6 +106,12 @@ export function withPlatformApi(
 ) {
   return async function routeHandler(request: Request): Promise<NextResponse> {
     try {
+      if (!extractSessionToken(request, PLATFORM_SESSION_COOKIE_NAME)) {
+        return jsonError("unauthorized", "Session plateforme absente ou invalide.", 401, {
+          "Cache-Control": "no-store",
+        });
+      }
+
       const db = await getVerifiedRuntimeDb();
       const { identity } = await authenticatePlatformRequest(request, db, {
         trustedOrigins: getTrustedOrigins(),

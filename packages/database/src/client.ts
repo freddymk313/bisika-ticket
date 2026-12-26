@@ -3,6 +3,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema/postgres/index";
 import * as relations from "./schema/postgres/relations";
 
+export * from "./auth-repository";
 export const fullPostgresSchema = { ...schema, ...relations };
 export { schema as postgresSchema };
 export type BisikaPgDatabase = NodePgDatabase<typeof fullPostgresSchema>;

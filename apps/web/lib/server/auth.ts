@@ -227,6 +227,21 @@ export function needsPasswordRehash(storedHash: string): boolean {
   );
 }
 
+let dummyPasswordHashPromise: Promise<string> | null = null;
+
+/**
+ * Performs a real scrypt verification against a random ephemeral v1 hash so
+ * login requests for unknown organizations/accounts match the latency profile
+ * of valid account lookups (reduces account enumeration timing side-channels).
+ */
+export async function verifyPasswordDummy(plainPassword: string): Promise<void> {
+  if (!dummyPasswordHashPromise) {
+    dummyPasswordHashPromise = hashPassword(randomBytes(32).toString("base64url"));
+  }
+  const dummyHash = await dummyPasswordHashPromise;
+  await verifyPassword(plainPassword, dummyHash);
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Session Tokens & First-Party Cookies                                      */
 /* -------------------------------------------------------------------------- */
@@ -234,12 +249,36 @@ export function needsPasswordRehash(storedHash: string): boolean {
 export const SESSION_COOKIE_NAME = "bisika_session";
 export const PLATFORM_SESSION_COOKIE_NAME = "bisika_platform_session";
 
+export const SESSION_DEFAULT_TTL_SECONDS = 12 * 60 * 60; // 12 hours
+export const SESSION_REMEMBER_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
+export const PLATFORM_SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
+export const PASSWORD_RESET_TTL_SECONDS = 30 * 60; // 30 minutes
+
 const MIN_TOKEN_BYTES = 32; // 256-bit minimum entropy
 const MIN_TOKEN_LENGTH = 32;
 const MAX_TOKEN_LENGTH = 512;
 const TOKEN_CHARSET_REGEX = /^[A-Za-z0-9._~-]+$/;
 const COOKIE_NAME_REGEX = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const HOST_HEADER_REGEX = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
+
+export function isValidOpaqueTokenFormat(token: string): boolean {
+  return isValidTokenFormat(token);
+}
+
+export function buildSafeRequestMetadata(request: Request): {
+  ipAddress: string | null;
+  userAgent: string | null;
+} {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  const rawIp = forwarded || realIp || null;
+  const ipAddress = rawIp ? rawIp.slice(0, 64) : null;
+
+  const rawUa = request.headers.get("user-agent")?.trim();
+  const userAgent = rawUa ? rawUa.slice(0, 300) : null;
+
+  return { ipAddress, userAgent };
+}
 
 export function generateOpaqueToken(bytes = MIN_TOKEN_BYTES): string {
   if (!Number.isInteger(bytes) || bytes < MIN_TOKEN_BYTES || bytes > 128) {
@@ -459,6 +498,54 @@ export function assertCsrfOriginIfCookie(
 
   const originHeader = request.headers.get("origin");
   const refererHeader = request.headers.get("referer");
+  const requestOrigin = originHeader
+    ? parseExactOrigin(originHeader)
+    : refererHeader
+      ? parseExactOrigin(refererHeader)
+      : null;
+
+  if (!requestOrigin) {
+    throw new ForbiddenError("Requete rejetee : origine manquante ou invalide.");
+  }
+
+  const trustedOrigins = new Set<string>();
+  for (const raw of options?.trustedOrigins ?? []) {
+    const parsed = parseExactOrigin(raw);
+    if (parsed) trustedOrigins.add(parsed);
+  }
+  const expectedOrigin = getExpectedRequestOrigin(request);
+  if (expectedOrigin) {
+    trustedOrigins.add(expectedOrigin);
+  }
+
+  if (trustedOrigins.size === 0 || !trustedOrigins.has(requestOrigin)) {
+    throw new ForbiddenError("Requete rejetee : origine non autorisee.");
+  }
+}
+
+/**
+ * Defends public auth POST endpoints (login, forgot-password, reset-password,
+ * cookieless logout) against browser cross-site request forgery (login CSRF).
+ * - Blocks `Sec-Fetch-Site: cross-site`.
+ * - Whenever `Origin` or `Referer` is sent, requires an exact match against the
+ *   request origin or `trustedOrigins` (and rejects `Origin: null`).
+ * - Allows non-browser API clients that omit Fetch Metadata, Origin, and Referer.
+ */
+export function assertCsrfOriginForPublicAuthPost(
+  request: Request,
+  options?: CsrfValidationOptions,
+): void {
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    throw new ForbiddenError("Requete rejetee : origine cross-site interdite.");
+  }
+
+  const originHeader = request.headers.get("origin");
+  const refererHeader = request.headers.get("referer");
+  if (originHeader === null && refererHeader === null) {
+    return;
+  }
+
   const requestOrigin = originHeader
     ? parseExactOrigin(originHeader)
     : refererHeader

@@ -7,55 +7,87 @@ import { AuthShell } from "./auth-shell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+const DEFAULT_CONFIRMATION =
+  "Si un compte actif correspond à ces informations, un lien de réinitialisation sera envoyé."
+
 export function ForgotPasswordView() {
+  const [orgSlug, setOrgSlug] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [sent, setSent] = React.useState(false)
+  const [confirmationMessage, setConfirmationMessage] = React.useState<
+    string | null
+  >(null)
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
-    const trimmed = email.trim()
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+
+    const trimmedSlug = orgSlug.trim().toLowerCase()
+    const trimmedEmail = email.trim().toLowerCase()
+
+    if (!trimmedSlug || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(trimmedSlug)) {
+      setError("Veuillez saisir un identifiant de compagnie valide.")
+      return
+    }
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Veuillez saisir une adresse e-mail valide.")
       return
     }
+
     setLoading(true)
-    window.setTimeout(() => {
+    try {
+      const response = await fetch("/api/v1/auth/forgot-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orgSlug: trimmedSlug,
+          email: trimmedEmail,
+        }),
+      })
+
+      const data = (await response.json().catch(() => null)) as {
+        message?: string
+        error?: { message?: string }
+      } | null
+
+      if (!response.ok) {
+        setError(
+          data?.error?.message ??
+            "Impossible de traiter votre demande pour le moment."
+        )
+        return
+      }
+
+      setConfirmationMessage(data?.message ?? DEFAULT_CONFIRMATION)
+    } catch {
+      setError("Impossible de contacter le serveur. Veuillez réessayer.")
+    } finally {
       setLoading(false)
-      setSent(true)
-    }, 500)
+    }
   }
 
   return (
     <AuthShell
       title="Mot de passe oublié"
-      subtitle="Saisissez votre adresse e-mail professionnelle pour recevoir un lien de réinitialisation."
+      subtitle="Saisissez l'identifiant de votre compagnie et votre adresse e-mail professionnelle pour recevoir un lien de réinitialisation."
     >
-      {sent ? (
+      {confirmationMessage ? (
         <div className="flex flex-col gap-4">
           <div className="flex items-start gap-2.5 rounded-xl border border-brand-green/30 bg-brand-green/10 px-3.5 py-3 text-xs text-foreground">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-green" />
             <div className="space-y-1">
               <p className="font-semibold text-brand-navy">
-                Demande enregistrée (démonstration)
+                Demande enregistrée
               </p>
               <p className="leading-relaxed text-muted-foreground">
-                Si un compte correspond à <span className="font-medium text-foreground">{email}</span>, un message contenant le lien de réinitialisation sera envoyé.
+                {confirmationMessage}
               </p>
             </div>
           </div>
-
-          <Button
-            asChild
-            variant="outline"
-            className="h-10 w-full rounded-xl text-sm font-medium"
-          >
-            <Link href="/reset-password">
-              Simuler la réinitialisation
-            </Link>
-          </Button>
 
           <Link
             href="/login"
@@ -76,6 +108,27 @@ export function ForgotPasswordView() {
               <span>{error}</span>
             </div>
           )}
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="forgot-org-slug"
+              className="text-xs font-medium text-foreground"
+            >
+              Identifiant de compagnie
+            </label>
+            <Input
+              id="forgot-org-slug"
+              type="text"
+              autoComplete="organization"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={orgSlug}
+              onChange={(e) => setOrgSlug(e.target.value)}
+              placeholder="ex. katanga-express"
+              className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+              required
+            />
+          </div>
 
           <div className="flex flex-col gap-1.5">
             <label
