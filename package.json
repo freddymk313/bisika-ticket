@@ -2,12 +2,15 @@
   "name": "bisika-ticket",
   "private": true,
   "scripts": {
-    "dev": "pnpm run dev --workspace=apps/web",
-    "build": "pnpm run build --workspace=apps/web",
-    "start": "pnpm run start --workspace=apps/web",
-    "lint": "pnpm run lint --workspace=apps/web",
+    "dev": "bun run --filter=./apps/web dev",
+    "build": "bun run --filter=./apps/web build",
+    "start": "bun run --filter=./apps/web start",
+    "lint": "bun run --filter=./apps/web lint",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "pnpm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "db:generate:pg": "npm --workspace=packages/database run db:generate:pg",
+    "db:generate:sqlite": "npm --workspace=packages/database run db:generate:sqlite",
+    "db:migrate:pg": "npm --workspace=packages/database run db:migrate:pg"
   },
   "devDependencies": {
     "typescript": "^5"
@@ -15,5 +18,13 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "server-only": "^0.0.1",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "id": "a465979b-f37d-4178-9c12-d96c730e4051",
+  "id": "3db090d7-068b-44cd-a049-9c6ead839d68",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -74,48 +74,6 @@
         }
       },
       "indexes": {
-        "agencies_org_code_uq": {
-          "name": "agencies_org_code_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agencies_id_org_uq": {
-          "name": "agencies_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "agencies_org_city_idx": {
           "name": "agencies_org_city_idx",
           "columns": [
@@ -127,6 +85,27 @@
             },
             {
               "expression": "city",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agencies_org_active_idx": {
+          "name": "agencies_org_active_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "is_active",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -154,12 +133,37 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "agencies_id_org_uq": {
+          "name": "agencies_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "agencies_org_code_uq": {
+          "name": "agencies_org_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "code"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "agencies_code_nonempty_ck": {
           "name": "agencies_code_nonempty_ck",
-          "value": "\"agencies\".\"code\" <> ''"
+          "value": "btrim(\"agencies\".\"code\") <> ''"
+        },
+        "agencies_name_nonempty_ck": {
+          "name": "agencies_name_nonempty_ck",
+          "value": "btrim(\"agencies\".\"name\") <> ''"
+        },
+        "agencies_city_nonempty_ck": {
+          "name": "agencies_city_nonempty_ck",
+          "value": "btrim(\"agencies\".\"city\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -195,6 +199,12 @@
         },
         "device_id": {
           "name": "device_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "platform_admin_id": {
+          "name": "platform_admin_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -281,6 +291,33 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "audit_logs_org_agency_occurred_idx": {
+          "name": "audit_logs_org_agency_occurred_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "agency_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -296,12 +333,235 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "audit_logs_platform_admin_id_platform_admins_id_fk": {
+          "name": "audit_logs_platform_admin_id_platform_admins_id_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "platform_admins",
+          "columnsFrom": [
+            "platform_admin_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "audit_logs_agency_org_fk": {
+          "name": "audit_logs_agency_org_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "agency_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "audit_logs_actor_org_fk": {
+          "name": "audit_logs_actor_org_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "users",
+          "columnsFrom": [
+            "actor_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "audit_logs_device_org_fk": {
+          "name": "audit_logs_device_org_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "devices",
+          "columnsFrom": [
+            "device_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "audit_logs_entity_type_nonempty_ck": {
+          "name": "audit_logs_entity_type_nonempty_ck",
+          "value": "btrim(\"audit_logs\".\"entity_type\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.auth_sessions": {
+      "name": "auth_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active_agency_id": {
+          "name": "active_agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "auth_sessions_org_user_idx": {
+          "name": "auth_sessions_org_user_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "auth_sessions_organization_id_organizations_id_fk": {
+          "name": "auth_sessions_organization_id_organizations_id_fk",
+          "tableFrom": "auth_sessions",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "auth_sessions_user_org_fk": {
+          "name": "auth_sessions_user_org_fk",
+          "tableFrom": "auth_sessions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "auth_sessions_agency_org_fk": {
+          "name": "auth_sessions_agency_org_fk",
+          "tableFrom": "auth_sessions",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "active_agency_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "auth_sessions_token_hash_uq": {
+          "name": "auth_sessions_token_hash_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "auth_sessions_token_nonempty_ck": {
+          "name": "auth_sessions_token_nonempty_ck",
+          "value": "btrim(\"auth_sessions\".\"token_hash\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.cash_movements": {
@@ -380,11 +640,54 @@
         }
       },
       "indexes": {
+        "cash_movements_org_payment_uq": {
+          "name": "cash_movements_org_payment_uq",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "payment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cash_movements\".\"payment_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "cash_movements_session_date_idx": {
           "name": "cash_movements_session_date_idx",
           "columns": [
             {
               "expression": "cash_session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cash_movements_org_occurred_idx": {
+          "name": "cash_movements_org_occurred_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -514,6 +817,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "closed_by_user_id": {
+          "name": "closed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "currency": {
           "name": "currency",
           "type": "currency",
@@ -574,54 +883,6 @@
         }
       },
       "indexes": {
-        "cash_sessions_group_currency_uq": {
-          "name": "cash_sessions_group_currency_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "session_group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "currency",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cash_sessions_id_org_uq": {
-          "name": "cash_sessions_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "cash_sessions_one_open_currency_uq": {
           "name": "cash_sessions_one_open_currency_uq",
           "columns": [
@@ -658,6 +919,33 @@
           ],
           "isUnique": true,
           "where": "\"cash_sessions\".\"closed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cash_sessions_org_agency_opened_idx": {
+          "name": "cash_sessions_org_agency_opened_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "agency_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "opened_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -707,8 +995,8 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "cash_sessions_user_org_fk": {
-          "name": "cash_sessions_user_org_fk",
+        "cash_sessions_opened_by_org_fk": {
+          "name": "cash_sessions_opened_by_org_fk",
           "tableFrom": "cash_sessions",
           "tableTo": "users",
           "columnsFrom": [
@@ -721,10 +1009,53 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "cash_sessions_closed_by_org_fk": {
+          "name": "cash_sessions_closed_by_org_fk",
+          "tableFrom": "cash_sessions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "closed_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "cash_sessions_id_org_uq": {
+          "name": "cash_sessions_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "cash_sessions_id_org_agency_curr_uq": {
+          "name": "cash_sessions_id_org_agency_curr_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id",
+            "agency_id",
+            "currency"
+          ]
+        },
+        "cash_sessions_group_currency_uq": {
+          "name": "cash_sessions_group_currency_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "session_group_id",
+            "currency"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "cash_sessions_opening_nonnegative_ck": {
@@ -733,11 +1064,15 @@
         },
         "cash_sessions_close_fields_ck": {
           "name": "cash_sessions_close_fields_ck",
-          "value": "\"cash_sessions\".\"closed_at\" is null or (\"cash_sessions\".\"expected_amount\" is not null and \"cash_sessions\".\"counted_amount\" is not null and \"cash_sessions\".\"variance_amount\" is not null)"
+          "value": "\"cash_sessions\".\"closed_at\" is null or (\"cash_sessions\".\"expected_amount\" is not null and \"cash_sessions\".\"counted_amount\" is not null and \"cash_sessions\".\"variance_amount\" is not null and \"cash_sessions\".\"closed_by_user_id\" is not null and \"cash_sessions\".\"closed_at\" >= \"cash_sessions\".\"opened_at\")"
         },
         "cash_sessions_variance_ck": {
           "name": "cash_sessions_variance_ck",
           "value": "\"cash_sessions\".\"variance_amount\" is null or \"cash_sessions\".\"variance_amount\" = \"cash_sessions\".\"counted_amount\" - \"cash_sessions\".\"expected_amount\""
+        },
+        "cash_sessions_variance_note_required_ck": {
+          "name": "cash_sessions_variance_note_required_ck",
+          "value": "\"cash_sessions\".\"variance_amount\" is null or \"cash_sessions\".\"variance_amount\" = 0 or (\"cash_sessions\".\"closing_note\" is not null and btrim(\"cash_sessions\".\"closing_note\") <> '')"
         }
       },
       "isRLSEnabled": false
@@ -806,23 +1141,23 @@
         }
       },
       "indexes": {
-        "departure_allocations_departure_device_uq": {
-          "name": "departure_allocations_departure_device_uq",
+        "departure_allocations_org_departure_idx": {
+          "name": "departure_allocations_org_departure_idx",
           "columns": [
             {
-              "expression": "departure_id",
+              "expression": "organization_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "device_id",
+              "expression": "departure_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -874,7 +1209,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "departure_allocations_departure_device_uq": {
+          "name": "departure_allocations_departure_device_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "departure_id",
+            "device_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "departure_allocations_range_ck": {
@@ -953,15 +1297,51 @@
           "primaryKey": false,
           "notNull": false
         },
+        "confirmed_by_user_id": {
+          "name": "confirmed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "arrived_at": {
           "name": "arrived_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
+        "arrived_by_user_id": {
+          "name": "arrived_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "closed_at": {
           "name": "closed_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_by_user_id": {
+          "name": "closed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by_user_id": {
+          "name": "cancelled_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "varchar(500)",
           "primaryKey": false,
           "notNull": false
         },
@@ -1008,48 +1388,6 @@
         }
       },
       "indexes": {
-        "departures_org_reference_uq": {
-          "name": "departures_org_reference_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reference",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "departures_id_org_uq": {
-          "name": "departures_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "departures_org_scheduled_idx": {
           "name": "departures_org_scheduled_idx",
           "columns": [
@@ -1088,6 +1426,33 @@
             },
             {
               "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "departures_org_route_scheduled_idx": {
+          "name": "departures_org_route_scheduled_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "route_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "scheduled_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1172,19 +1537,281 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "departures_confirmed_by_org_fk": {
+          "name": "departures_confirmed_by_org_fk",
+          "tableFrom": "departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "confirmed_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "departures_arrived_by_org_fk": {
+          "name": "departures_arrived_by_org_fk",
+          "tableFrom": "departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "arrived_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "departures_closed_by_org_fk": {
+          "name": "departures_closed_by_org_fk",
+          "tableFrom": "departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "closed_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "departures_cancelled_by_org_fk": {
+          "name": "departures_cancelled_by_org_fk",
+          "tableFrom": "departures",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cancelled_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "departures_id_org_uq": {
+          "name": "departures_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "departures_org_reference_uq": {
+          "name": "departures_org_reference_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "reference"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "departures_reference_nonempty_ck": {
+          "name": "departures_reference_nonempty_ck",
+          "value": "btrim(\"departures\".\"reference\") <> ''"
+        },
         "departures_capacity_positive_ck": {
           "name": "departures_capacity_positive_ck",
           "value": "\"departures\".\"capacity_snapshot\" > 0"
         },
+        "departures_human_confirm_ck": {
+          "name": "departures_human_confirm_ck",
+          "value": "\"departures\".\"departed_at\" is null or \"departures\".\"confirmed_by_user_id\" is not null"
+        },
         "departures_arrival_after_departure_ck": {
           "name": "departures_arrival_after_departure_ck",
-          "value": "\"departures\".\"arrived_at\" is null or \"departures\".\"departed_at\" is not null and \"departures\".\"arrived_at\" >= \"departures\".\"departed_at\""
+          "value": "\"departures\".\"arrived_at\" is null or (\"departures\".\"departed_at\" is not null and \"departures\".\"arrived_at\" >= \"departures\".\"departed_at\")"
+        },
+        "departures_closed_after_arrival_ck": {
+          "name": "departures_closed_after_arrival_ck",
+          "value": "\"departures\".\"closed_at\" is null or (\"departures\".\"arrived_at\" is not null and \"departures\".\"closed_at\" >= \"departures\".\"arrived_at\")"
+        },
+        "departures_cancel_fields_ck": {
+          "name": "departures_cancel_fields_ck",
+          "value": "\"departures\".\"status\" <> 'cancelled' or (\"departures\".\"cancelled_at\" is not null and \"departures\".\"cancellation_reason\" is not null and btrim(\"departures\".\"cancellation_reason\") <> '')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.device_tokens": {
+      "name": "device_tokens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issued_by_user_id": {
+          "name": "issued_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by_user_id": {
+          "name": "revoked_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "device_tokens_org_device_idx": {
+          "name": "device_tokens_org_device_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "device_tokens_organization_id_organizations_id_fk": {
+          "name": "device_tokens_organization_id_organizations_id_fk",
+          "tableFrom": "device_tokens",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "device_tokens_device_org_fk": {
+          "name": "device_tokens_device_org_fk",
+          "tableFrom": "device_tokens",
+          "tableTo": "devices",
+          "columnsFrom": [
+            "device_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "device_tokens_issued_by_org_fk": {
+          "name": "device_tokens_issued_by_org_fk",
+          "tableFrom": "device_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "issued_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "device_tokens_revoked_by_org_fk": {
+          "name": "device_tokens_revoked_by_org_fk",
+          "tableFrom": "device_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "revoked_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "device_tokens_hash_uq": {
+          "name": "device_tokens_hash_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "device_tokens_hash_nonempty_ck": {
+          "name": "device_tokens_hash_nonempty_ck",
+          "value": "btrim(\"device_tokens\".\"token_hash\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -1252,6 +1879,31 @@
           "primaryKey": false,
           "notNull": false
         },
+        "enrolled_at": {
+          "name": "enrolled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "enrolled_by_user_id": {
+          "name": "enrolled_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by_user_id": {
+          "name": "revoked_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "last_seen_at": {
           "name": "last_seen_at",
           "type": "timestamp with time zone",
@@ -1280,8 +1932,8 @@
         }
       },
       "indexes": {
-        "devices_org_terminal_code_uq": {
-          "name": "devices_org_terminal_code_uq",
+        "devices_org_agency_status_idx": {
+          "name": "devices_org_agency_status_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -1290,55 +1942,19 @@
               "nulls": "last"
             },
             {
-              "expression": "terminal_code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "devices_org_installation_uq": {
-          "name": "devices_org_installation_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
+              "expression": "agency_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "installation_id",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "devices_id_org_uq": {
-          "name": "devices_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1372,12 +1988,76 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "devices_enrolled_by_org_fk": {
+          "name": "devices_enrolled_by_org_fk",
+          "tableFrom": "devices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "enrolled_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "devices_revoked_by_org_fk": {
+          "name": "devices_revoked_by_org_fk",
+          "tableFrom": "devices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "revoked_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "devices_id_org_uq": {
+          "name": "devices_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "devices_org_terminal_code_uq": {
+          "name": "devices_org_terminal_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "terminal_code"
+          ]
+        },
+        "devices_org_installation_uq": {
+          "name": "devices_org_installation_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "installation_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "devices_terminal_code_nonempty_ck": {
+          "name": "devices_terminal_code_nonempty_ck",
+          "value": "btrim(\"devices\".\"terminal_code\") <> ''"
+        },
+        "devices_label_nonempty_ck": {
+          "name": "devices_label_nonempty_ck",
+          "value": "btrim(\"devices\".\"label\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.drivers": {
@@ -1438,27 +2118,6 @@
         }
       },
       "indexes": {
-        "drivers_id_org_uq": {
-          "name": "drivers_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "drivers_org_name_idx": {
           "name": "drivers_org_name_idx",
           "columns": [
@@ -1470,6 +2129,27 @@
             },
             {
               "expression": "full_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "drivers_org_active_idx": {
+          "name": "drivers_org_active_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "is_active",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1497,9 +2177,23 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "drivers_id_org_uq": {
+          "name": "drivers_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "drivers_name_nonempty_ck": {
+          "name": "drivers_name_nonempty_ck",
+          "value": "btrim(\"drivers\".\"full_name\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.locations": {
@@ -1560,27 +2254,6 @@
         }
       },
       "indexes": {
-        "locations_id_org_uq": {
-          "name": "locations_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "locations_org_code_uq": {
           "name": "locations_org_code_uq",
           "columns": [
@@ -1622,6 +2295,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "locations_org_active_idx": {
+          "name": "locations_org_active_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "is_active",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1640,9 +2334,31 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "locations_id_org_uq": {
+          "name": "locations_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "locations_name_nonempty_ck": {
+          "name": "locations_name_nonempty_ck",
+          "value": "btrim(\"locations\".\"name\") <> ''"
+        },
+        "locations_city_nonempty_ck": {
+          "name": "locations_city_nonempty_ck",
+          "value": "btrim(\"locations\".\"city\") <> ''"
+        },
+        "locations_code_nonempty_ck": {
+          "name": "locations_code_nonempty_ck",
+          "value": "\"locations\".\"code\" is null or btrim(\"locations\".\"code\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.organizations": {
@@ -1673,6 +2389,49 @@
           "type": "varchar(120)",
           "primaryKey": false,
           "notNull": true
+        },
+        "tagline": {
+          "name": "tagline",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rccm": {
+          "name": "rccm",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tax_id": {
+          "name": "tax_id",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address": {
+          "name": "address",
+          "type": "varchar(240)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_url": {
+          "name": "logo_url",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan_code": {
+          "name": "plan_code",
+          "type": "varchar(48)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'starter'"
         },
         "phone": {
           "name": "phone",
@@ -1721,9 +2480,9 @@
           "name": "organizations_slug_uq",
           "columns": [
             {
-              "expression": "slug",
-              "isExpression": false,
+              "expression": "lower(\"slug\")",
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
@@ -1732,17 +2491,17 @@
           "method": "btree",
           "with": {}
         },
-        "organizations_id_uq": {
-          "name": "organizations_id_uq",
+        "organizations_status_idx": {
+          "name": "organizations_status_idx",
           "columns": [
             {
-              "expression": "id",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1755,7 +2514,23 @@
       "checkConstraints": {
         "organizations_slug_nonempty_ck": {
           "name": "organizations_slug_nonempty_ck",
-          "value": "\"organizations\".\"slug\" <> ''"
+          "value": "btrim(\"organizations\".\"slug\") <> ''"
+        },
+        "organizations_slug_format_ck": {
+          "name": "organizations_slug_format_ck",
+          "value": "\"organizations\".\"slug\" = lower(\"organizations\".\"slug\")"
+        },
+        "organizations_legal_name_nonempty_ck": {
+          "name": "organizations_legal_name_nonempty_ck",
+          "value": "btrim(\"organizations\".\"legal_name\") <> ''"
+        },
+        "organizations_display_name_nonempty_ck": {
+          "name": "organizations_display_name_nonempty_ck",
+          "value": "btrim(\"organizations\".\"display_name\") <> ''"
+        },
+        "organizations_plan_code_nonempty_ck": {
+          "name": "organizations_plan_code_nonempty_ck",
+          "value": "btrim(\"organizations\".\"plan_code\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -1791,6 +2566,12 @@
         },
         "actor_user_id": {
           "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_event_id": {
+          "name": "client_event_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -1918,9 +2699,23 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "parcel_events_device_client_event_uq": {
+          "name": "parcel_events_device_client_event_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "client_event_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "parcel_events_location_nonempty_ck": {
+          "name": "parcel_events_location_nonempty_ck",
+          "value": "btrim(\"parcel_events\".\"location_label\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.parcels": {
@@ -2045,6 +2840,13 @@
           "notNull": true,
           "default": "'registered'"
         },
+        "client_occurred_at": {
+          "name": "client_occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
         "received_at": {
           "name": "received_at",
           "type": "timestamp with time zone",
@@ -2052,9 +2854,45 @@
           "notNull": true,
           "default": "now()"
         },
+        "loaded_at": {
+          "name": "loaded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "arrived_at": {
+          "name": "arrived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "handed_over_at": {
           "name": "handed_over_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handed_over_to_name": {
+          "name": "handed_over_to_name",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by_user_id": {
+          "name": "cancelled_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "varchar(500)",
           "primaryKey": false,
           "notNull": false
         },
@@ -2074,8 +2912,8 @@
         }
       },
       "indexes": {
-        "parcels_org_reference_uq": {
-          "name": "parcels_org_reference_uq",
+        "parcels_org_agency_status_idx": {
+          "name": "parcels_org_agency_status_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -2084,76 +2922,61 @@
               "nulls": "last"
             },
             {
-              "expression": "reference",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "parcels_device_client_parcel_uq": {
-          "name": "parcels_device_client_parcel_uq",
-          "columns": [
-            {
-              "expression": "device_id",
+              "expression": "agency_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "client_parcel_id",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "parcels_device_sequence_uq": {
-          "name": "parcels_device_sequence_uq",
+        "parcels_org_departure_idx": {
+          "name": "parcels_org_departure_idx",
           "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "local_sequence",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "parcels_id_org_uq": {
-          "name": "parcels_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
             {
               "expression": "organization_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "departure_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "parcels_org_destination_idx": {
+          "name": "parcels_org_destination_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "destination_location_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2247,23 +3070,230 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "parcels_cancelled_by_org_fk": {
+          "name": "parcels_cancelled_by_org_fk",
+          "tableFrom": "parcels",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cancelled_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "parcels_id_org_uq": {
+          "name": "parcels_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "parcels_id_org_agency_curr_uq": {
+          "name": "parcels_id_org_agency_curr_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id",
+            "agency_id",
+            "fee_currency"
+          ]
+        },
+        "parcels_org_reference_uq": {
+          "name": "parcels_org_reference_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "reference"
+          ]
+        },
+        "parcels_device_client_parcel_uq": {
+          "name": "parcels_device_client_parcel_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "client_parcel_id"
+          ]
+        },
+        "parcels_device_sequence_uq": {
+          "name": "parcels_device_sequence_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "local_sequence"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "parcels_reference_nonempty_ck": {
+          "name": "parcels_reference_nonempty_ck",
+          "value": "btrim(\"parcels\".\"reference\") <> ''"
+        },
+        "parcels_sender_name_nonempty_ck": {
+          "name": "parcels_sender_name_nonempty_ck",
+          "value": "btrim(\"parcels\".\"sender_name\") <> ''"
+        },
+        "parcels_recipient_name_nonempty_ck": {
+          "name": "parcels_recipient_name_nonempty_ck",
+          "value": "btrim(\"parcels\".\"recipient_name\") <> ''"
+        },
+        "parcels_description_nonempty_ck": {
+          "name": "parcels_description_nonempty_ck",
+          "value": "btrim(\"parcels\".\"description\") <> ''"
+        },
         "parcels_fee_nonnegative_ck": {
           "name": "parcels_fee_nonnegative_ck",
           "value": "\"parcels\".\"fee_amount\" >= 0"
+        },
+        "parcels_local_sequence_positive_ck": {
+          "name": "parcels_local_sequence_positive_ck",
+          "value": "\"parcels\".\"local_sequence\" > 0"
         },
         "parcels_weight_positive_ck": {
           "name": "parcels_weight_positive_ck",
           "value": "\"parcels\".\"weight_grams\" is null or \"parcels\".\"weight_grams\" > 0"
         },
+        "parcels_loaded_requires_departure_ck": {
+          "name": "parcels_loaded_requires_departure_ck",
+          "value": "\"parcels\".\"status\" not in ('loaded', 'in_transit') or \"parcels\".\"departure_id\" is not null"
+        },
         "parcels_handed_over_timestamp_ck": {
           "name": "parcels_handed_over_timestamp_ck",
           "value": "\"parcels\".\"handed_over_at\" is null or \"parcels\".\"status\" = 'handed_over'"
+        },
+        "parcels_cancel_fields_ck": {
+          "name": "parcels_cancel_fields_ck",
+          "value": "\"parcels\".\"status\" <> 'cancelled' or (\"parcels\".\"cancelled_at\" is not null and \"parcels\".\"cancellation_reason\" is not null and btrim(\"parcels\".\"cancellation_reason\") <> '')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.password_reset_tokens": {
+      "name": "password_reset_tokens",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "password_reset_tokens_org_user_idx": {
+          "name": "password_reset_tokens_org_user_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "password_reset_tokens_organization_id_organizations_id_fk": {
+          "name": "password_reset_tokens_organization_id_organizations_id_fk",
+          "tableFrom": "password_reset_tokens",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "password_reset_tokens_user_org_fk": {
+          "name": "password_reset_tokens_user_org_fk",
+          "tableFrom": "password_reset_tokens",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "password_reset_tokens_hash_uq": {
+          "name": "password_reset_tokens_hash_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "password_reset_tokens_hash_nonempty_ck": {
+          "name": "password_reset_tokens_hash_nonempty_ck",
+          "value": "btrim(\"password_reset_tokens\".\"token_hash\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -2317,6 +3347,12 @@
         },
         "recorded_by_user_id": {
           "name": "recorded_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_payment_id": {
+          "name": "client_payment_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -2410,6 +3446,75 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "payments_org_agency_paid_at_idx": {
+          "name": "payments_org_agency_paid_at_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "agency_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "paid_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_org_sale_idx": {
+          "name": "payments_org_sale_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sale_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payments_org_parcel_idx": {
+          "name": "payments_org_parcel_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "parcel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -2441,32 +3546,59 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "payments_sale_org_fk": {
-          "name": "payments_sale_org_fk",
+        "payments_sale_org_agency_curr_fk": {
+          "name": "payments_sale_org_agency_curr_fk",
           "tableFrom": "payments",
           "tableTo": "sales",
           "columnsFrom": [
             "sale_id",
-            "organization_id"
+            "organization_id",
+            "agency_id",
+            "currency"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "organization_id",
+            "agency_id",
+            "currency"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "payments_parcel_org_fk": {
-          "name": "payments_parcel_org_fk",
+        "payments_parcel_org_agency_curr_fk": {
+          "name": "payments_parcel_org_agency_curr_fk",
           "tableFrom": "payments",
           "tableTo": "parcels",
           "columnsFrom": [
             "parcel_id",
-            "organization_id"
+            "organization_id",
+            "agency_id",
+            "currency"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "organization_id",
+            "agency_id",
+            "fee_currency"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "payments_cash_session_org_agency_curr_fk": {
+          "name": "payments_cash_session_org_agency_curr_fk",
+          "tableFrom": "payments",
+          "tableTo": "cash_sessions",
+          "columnsFrom": [
+            "cash_session_id",
+            "organization_id",
+            "agency_id",
+            "currency"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id",
+            "agency_id",
+            "currency"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -2477,21 +3609,6 @@
           "tableTo": "devices",
           "columnsFrom": [
             "device_id",
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id",
-            "organization_id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "payments_cash_session_org_fk": {
-          "name": "payments_cash_session_org_fk",
-          "tableFrom": "payments",
-          "tableTo": "cash_sessions",
-          "columnsFrom": [
-            "cash_session_id",
             "organization_id"
           ],
           "columnsTo": [
@@ -2518,7 +3635,24 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "payments_id_org_uq": {
+          "name": "payments_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "payments_device_client_payment_uq": {
+          "name": "payments_device_client_payment_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "client_payment_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "payments_single_parent_ck": {
@@ -2528,6 +3662,362 @@
         "payments_amount_positive_ck": {
           "name": "payments_amount_positive_ck",
           "value": "\"payments\".\"amount\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_admins": {
+      "name": "platform_admins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(180)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "platform_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "platform_admin_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "last_login_at": {
+          "name": "last_login_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "platform_admins_email_uq": {
+          "name": "platform_admins_email_uq",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "platform_admins_status_idx": {
+          "name": "platform_admins_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_admins_email_nonempty_ck": {
+          "name": "platform_admins_email_nonempty_ck",
+          "value": "btrim(\"platform_admins\".\"email\") <> ''"
+        },
+        "platform_admins_name_nonempty_ck": {
+          "name": "platform_admins_name_nonempty_ck",
+          "value": "btrim(\"platform_admins\".\"full_name\") <> ''"
+        },
+        "platform_admins_password_nonempty_ck": {
+          "name": "platform_admins_password_nonempty_ck",
+          "value": "btrim(\"platform_admins\".\"password_hash\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_audit_logs": {
+      "name": "platform_audit_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "platform_admin_id": {
+          "name": "platform_admin_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_organization_id": {
+          "name": "target_organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "audit_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "platform_audit_logs_admin_occurred_idx": {
+          "name": "platform_audit_logs_admin_occurred_idx",
+          "columns": [
+            {
+              "expression": "platform_admin_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "platform_audit_logs_target_org_idx": {
+          "name": "platform_audit_logs_target_org_idx",
+          "columns": [
+            {
+              "expression": "target_organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_audit_logs_platform_admin_id_platform_admins_id_fk": {
+          "name": "platform_audit_logs_platform_admin_id_platform_admins_id_fk",
+          "tableFrom": "platform_audit_logs",
+          "tableTo": "platform_admins",
+          "columnsFrom": [
+            "platform_admin_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_audit_logs_entity_type_nonempty_ck": {
+          "name": "platform_audit_logs_entity_type_nonempty_ck",
+          "value": "btrim(\"platform_audit_logs\".\"entity_type\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_sessions": {
+      "name": "platform_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "platform_admin_id": {
+          "name": "platform_admin_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "platform_sessions_admin_idx": {
+          "name": "platform_sessions_admin_idx",
+          "columns": [
+            {
+              "expression": "platform_admin_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_sessions_platform_admin_id_platform_admins_id_fk": {
+          "name": "platform_sessions_platform_admin_id_platform_admins_id_fk",
+          "tableFrom": "platform_sessions",
+          "tableTo": "platform_admins",
+          "columnsFrom": [
+            "platform_admin_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "platform_sessions_token_hash_uq": {
+          "name": "platform_sessions_token_hash_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "platform_sessions_token_nonempty_ck": {
+          "name": "platform_sessions_token_nonempty_ck",
+          "value": "btrim(\"platform_sessions\".\"token_hash\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -2733,8 +4223,8 @@
         }
       },
       "indexes": {
-        "routes_org_code_uq": {
-          "name": "routes_org_code_uq",
+        "routes_org_active_idx": {
+          "name": "routes_org_active_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -2743,61 +4233,13 @@
               "nulls": "last"
             },
             {
-              "expression": "code",
+              "expression": "is_active",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "routes_id_org_uq": {
-          "name": "routes_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "routes_org_origin_destination_uq": {
-          "name": "routes_org_origin_destination_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "origin_location_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "destination_location_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2849,9 +4291,39 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "routes_id_org_uq": {
+          "name": "routes_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "routes_org_code_uq": {
+          "name": "routes_org_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "code"
+          ]
+        },
+        "routes_org_origin_destination_uq": {
+          "name": "routes_org_origin_destination_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "origin_location_id",
+            "destination_location_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "routes_code_nonempty_ck": {
+          "name": "routes_code_nonempty_ck",
+          "value": "btrim(\"routes\".\"code\") <> ''"
+        },
         "routes_different_locations_ck": {
           "name": "routes_different_locations_ck",
           "value": "\"routes\".\"origin_location_id\" <> \"routes\".\"destination_location_id\""
@@ -2945,6 +4417,24 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by_user_id": {
+          "name": "reviewed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_note": {
+          "name": "review_note",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "currency": {
           "name": "currency",
           "type": "currency",
@@ -2957,6 +4447,42 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": true
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by_user_id": {
+          "name": "cancelled_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refunded_at": {
+          "name": "refunded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refunded_by_user_id": {
+          "name": "refunded_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refund_reason": {
+          "name": "refund_reason",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
         },
         "client_occurred_at": {
           "name": "client_occurred_at",
@@ -2980,8 +4506,8 @@
         }
       },
       "indexes": {
-        "sales_org_reference_uq": {
-          "name": "sales_org_reference_uq",
+        "sales_org_agency_occurred_idx": {
+          "name": "sales_org_agency_occurred_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -2990,76 +4516,61 @@
               "nulls": "last"
             },
             {
-              "expression": "reference",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sales_device_client_sale_uq": {
-          "name": "sales_device_client_sale_uq",
-          "columns": [
-            {
-              "expression": "device_id",
+              "expression": "agency_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "client_sale_id",
+              "expression": "client_occurred_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "sales_device_sequence_uq": {
-          "name": "sales_device_sequence_uq",
+        "sales_org_departure_idx": {
+          "name": "sales_org_departure_idx",
           "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "local_sequence",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sales_id_org_uq": {
-          "name": "sales_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
             {
               "expression": "organization_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "departure_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sales_org_review_idx": {
+          "name": "sales_org_review_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "review_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3138,12 +4649,114 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "sales_reviewed_by_org_fk": {
+          "name": "sales_reviewed_by_org_fk",
+          "tableFrom": "sales",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reviewed_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "sales_cancelled_by_org_fk": {
+          "name": "sales_cancelled_by_org_fk",
+          "tableFrom": "sales",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cancelled_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "sales_refunded_by_org_fk": {
+          "name": "sales_refunded_by_org_fk",
+          "tableFrom": "sales",
+          "tableTo": "users",
+          "columnsFrom": [
+            "refunded_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "sales_id_org_uq": {
+          "name": "sales_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "sales_id_org_dep_curr_uq": {
+          "name": "sales_id_org_dep_curr_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id",
+            "departure_id",
+            "currency"
+          ]
+        },
+        "sales_id_org_agency_curr_uq": {
+          "name": "sales_id_org_agency_curr_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id",
+            "agency_id",
+            "currency"
+          ]
+        },
+        "sales_org_reference_uq": {
+          "name": "sales_org_reference_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "reference"
+          ]
+        },
+        "sales_device_client_sale_uq": {
+          "name": "sales_device_client_sale_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "client_sale_id"
+          ]
+        },
+        "sales_device_sequence_uq": {
+          "name": "sales_device_sequence_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "local_sequence"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "sales_reference_nonempty_ck": {
+          "name": "sales_reference_nonempty_ck",
+          "value": "btrim(\"sales\".\"reference\") <> ''"
+        },
         "sales_total_nonnegative_ck": {
           "name": "sales_total_nonnegative_ck",
           "value": "\"sales\".\"total_amount\" >= 0"
@@ -3151,6 +4764,14 @@
         "sales_local_sequence_positive_ck": {
           "name": "sales_local_sequence_positive_ck",
           "value": "\"sales\".\"local_sequence\" > 0"
+        },
+        "sales_cancel_fields_ck": {
+          "name": "sales_cancel_fields_ck",
+          "value": "\"sales\".\"status\" <> 'cancelled' or (\"sales\".\"cancelled_at\" is not null and \"sales\".\"cancellation_reason\" is not null and btrim(\"sales\".\"cancellation_reason\") <> '')"
+        },
+        "sales_refund_fields_ck": {
+          "name": "sales_refund_fields_ck",
+          "value": "\"sales\".\"status\" <> 'refunded' or (\"sales\".\"refunded_at\" is not null and \"sales\".\"refund_reason\" is not null and btrim(\"sales\".\"refund_reason\") <> '')"
         }
       },
       "isRLSEnabled": false
@@ -3285,12 +4906,32 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "sync_changes_agency_org_fk": {
+          "name": "sync_changes_agency_org_fk",
+          "tableFrom": "sync_changes",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "agency_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "sync_changes_entity_type_nonempty_ck": {
+          "name": "sync_changes_entity_type_nonempty_ck",
+          "value": "btrim(\"sync_changes\".\"entity_type\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.sync_inbox": {
@@ -3376,53 +5017,17 @@
         }
       },
       "indexes": {
-        "sync_inbox_device_event_uq": {
-          "name": "sync_inbox_device_event_uq",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "event_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sync_inbox_device_sequence_uq": {
-          "name": "sync_inbox_device_sequence_uq",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "local_sequence",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sync_inbox_org_received_idx": {
-          "name": "sync_inbox_org_received_idx",
+        "sync_inbox_org_status_received_idx": {
+          "name": "sync_inbox_org_status_received_idx",
           "columns": [
             {
               "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3471,9 +5076,193 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "sync_inbox_device_event_uq": {
+          "name": "sync_inbox_device_event_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "event_id"
+          ]
+        },
+        "sync_inbox_device_sequence_uq": {
+          "name": "sync_inbox_device_sequence_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id",
+            "local_sequence"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "sync_inbox_sequence_positive_ck": {
+          "name": "sync_inbox_sequence_positive_ck",
+          "value": "\"sync_inbox\".\"local_sequence\" > 0"
+        },
+        "sync_inbox_event_type_nonempty_ck": {
+          "name": "sync_inbox_event_type_nonempty_ck",
+          "value": "btrim(\"sync_inbox\".\"event_type\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ticket_reprints": {
+      "name": "ticket_reprints",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ticket_id": {
+          "name": "ticket_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "printed_by_user_id": {
+          "name": "printed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reprint_number": {
+          "name": "reprint_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "printed_at": {
+          "name": "printed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "ticket_reprints_org_ticket_idx": {
+          "name": "ticket_reprints_org_ticket_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ticket_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ticket_reprints_organization_id_organizations_id_fk": {
+          "name": "ticket_reprints_organization_id_organizations_id_fk",
+          "tableFrom": "ticket_reprints",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ticket_reprints_ticket_org_fk": {
+          "name": "ticket_reprints_ticket_org_fk",
+          "tableFrom": "ticket_reprints",
+          "tableTo": "tickets",
+          "columnsFrom": [
+            "ticket_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ticket_reprints_device_org_fk": {
+          "name": "ticket_reprints_device_org_fk",
+          "tableFrom": "ticket_reprints",
+          "tableTo": "devices",
+          "columnsFrom": [
+            "device_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "ticket_reprints_user_org_fk": {
+          "name": "ticket_reprints_user_org_fk",
+          "tableFrom": "ticket_reprints",
+          "tableTo": "users",
+          "columnsFrom": [
+            "printed_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ticket_reprints_ticket_num_uq": {
+          "name": "ticket_reprints_ticket_num_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ticket_id",
+            "reprint_number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ticket_reprints_num_positive_ck": {
+          "name": "ticket_reprints_num_positive_ck",
+          "value": "\"ticket_reprints\".\"reprint_number\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tickets": {
@@ -3556,6 +5345,31 @@
           "notNull": true,
           "default": "'valid'"
         },
+        "reprint_count": {
+          "name": "reprint_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_by_user_id": {
+          "name": "cancelled_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancellation_reason": {
+          "name": "cancellation_reason",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3565,8 +5379,8 @@
         }
       },
       "indexes": {
-        "tickets_org_reference_uq": {
-          "name": "tickets_org_reference_uq",
+        "tickets_org_sale_idx": {
+          "name": "tickets_org_sale_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -3575,20 +5389,26 @@
               "nulls": "last"
             },
             {
-              "expression": "reference",
+              "expression": "sale_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "tickets_departure_boarding_order_uq": {
-          "name": "tickets_departure_boarding_order_uq",
+        "tickets_org_departure_status_idx": {
+          "name": "tickets_org_departure_status_idx",
           "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
             {
               "expression": "departure_id",
               "isExpression": false,
@@ -3596,13 +5416,13 @@
               "nulls": "last"
             },
             {
-              "expression": "boarding_order",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3622,17 +5442,21 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "tickets_sale_org_fk": {
-          "name": "tickets_sale_org_fk",
+        "tickets_sale_org_dep_curr_fk": {
+          "name": "tickets_sale_org_dep_curr_fk",
           "tableFrom": "tickets",
           "tableTo": "sales",
           "columnsFrom": [
             "sale_id",
-            "organization_id"
+            "organization_id",
+            "departure_id",
+            "currency"
           ],
           "columnsTo": [
             "id",
-            "organization_id"
+            "organization_id",
+            "departure_id",
+            "currency"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
@@ -3666,12 +5490,56 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "tickets_cancelled_by_org_fk": {
+          "name": "tickets_cancelled_by_org_fk",
+          "tableFrom": "tickets",
+          "tableTo": "users",
+          "columnsFrom": [
+            "cancelled_by_user_id",
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id",
+            "organization_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tickets_id_org_uq": {
+          "name": "tickets_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "tickets_org_reference_uq": {
+          "name": "tickets_org_reference_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "reference"
+          ]
+        },
+        "tickets_departure_boarding_order_uq": {
+          "name": "tickets_departure_boarding_order_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "departure_id",
+            "boarding_order"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "tickets_reference_nonempty_ck": {
+          "name": "tickets_reference_nonempty_ck",
+          "value": "btrim(\"tickets\".\"reference\") <> ''"
+        },
         "tickets_boarding_order_positive_ck": {
           "name": "tickets_boarding_order_positive_ck",
           "value": "\"tickets\".\"boarding_order\" > 0"
@@ -3682,7 +5550,11 @@
         },
         "tickets_passenger_name_nonempty_ck": {
           "name": "tickets_passenger_name_nonempty_ck",
-          "value": "\"tickets\".\"passenger_name\" <> ''"
+          "value": "btrim(\"tickets\".\"passenger_name\") <> ''"
+        },
+        "tickets_reprint_count_nonnegative_ck": {
+          "name": "tickets_reprint_count_nonnegative_ck",
+          "value": "\"tickets\".\"reprint_count\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -3725,23 +5597,23 @@
         }
       },
       "indexes": {
-        "user_agencies_user_agency_uq": {
-          "name": "user_agencies_user_agency_uq",
+        "user_agencies_org_user_idx": {
+          "name": "user_agencies_org_user_idx",
           "columns": [
             {
-              "expression": "user_id",
+              "expression": "organization_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "agency_id",
+              "expression": "user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3814,7 +5686,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "user_agencies_user_agency_uq": {
+          "name": "user_agencies_user_agency_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "agency_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -3918,27 +5799,6 @@
           "method": "btree",
           "with": {}
         },
-        "users_id_org_uq": {
-          "name": "users_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "users_org_status_idx": {
           "name": "users_org_status_idx",
           "columns": [
@@ -3952,6 +5812,42 @@
               "expression": "status",
               "isExpression": false,
               "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "users_org_role_idx": {
+          "name": "users_org_role_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "users_lower_email_idx": {
+          "name": "users_lower_email_idx",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
@@ -3977,9 +5873,27 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "users_id_org_uq": {
+          "name": "users_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "users_email_nonempty_ck": {
+          "name": "users_email_nonempty_ck",
+          "value": "btrim(\"users\".\"email\") <> ''"
+        },
+        "users_name_nonempty_ck": {
+          "name": "users_name_nonempty_ck",
+          "value": "btrim(\"users\".\"full_name\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.vehicles": {
@@ -4059,8 +5973,8 @@
         }
       },
       "indexes": {
-        "vehicles_org_code_uq": {
-          "name": "vehicles_org_code_uq",
+        "vehicles_org_status_idx": {
+          "name": "vehicles_org_status_idx",
           "columns": [
             {
               "expression": "organization_id",
@@ -4069,55 +5983,13 @@
               "nulls": "last"
             },
             {
-              "expression": "code",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "vehicles_org_plate_uq": {
-          "name": "vehicles_org_plate_uq",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "plate_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "vehicles_id_org_uq": {
-          "name": "vehicles_id_org_uq",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4154,9 +6026,42 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "vehicles_id_org_uq": {
+          "name": "vehicles_id_org_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "organization_id"
+          ]
+        },
+        "vehicles_org_code_uq": {
+          "name": "vehicles_org_code_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "code"
+          ]
+        },
+        "vehicles_org_plate_uq": {
+          "name": "vehicles_org_plate_uq",
+          "nullsNotDistinct": false,
+          "columns": [
+            "organization_id",
+            "plate_number"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
+        "vehicles_code_nonempty_ck": {
+          "name": "vehicles_code_nonempty_ck",
+          "value": "btrim(\"vehicles\".\"code\") <> ''"
+        },
+        "vehicles_plate_nonempty_ck": {
+          "name": "vehicles_plate_nonempty_ck",
+          "value": "btrim(\"vehicles\".\"plate_number\") <> ''"
+        },
         "vehicles_capacity_positive_ck": {
           "name": "vehicles_capacity_positive_ck",
           "value": "\"vehicles\".\"capacity\" > 0"
@@ -4176,7 +6081,17 @@
         "refund",
         "status_change",
         "close",
-        "login"
+        "login",
+        "logout",
+        "reprint",
+        "confirm_departure",
+        "approve",
+        "permission_change",
+        "sync",
+        "device_register",
+        "device_revoke",
+        "platform_access",
+        "export"
       ]
     },
     "public.cash_direction": {
@@ -4276,6 +6191,23 @@
         "mobile_money",
         "bank_transfer",
         "other"
+      ]
+    },
+    "public.platform_admin_status": {
+      "name": "platform_admin_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "disabled"
+      ]
+    },
+    "public.platform_role": {
+      "name": "platform_role",
+      "schema": "public",
+      "values": [
+        "super_admin",
+        "support",
+        "billing_admin"
       ]
     },
     "public.review_status": {

@@ -4,23 +4,34 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./postgres": "./src/schema/postgres/index.ts",
     "./postgres/relations": "./src/schema/postgres/relations.ts",
-    "./sqlite": "./src/schema/sqlite/index.ts"
+    "./sqlite": "./src/schema/sqlite/index.ts",
+    "./client": "./src/client.ts",
+    "./tenant": "./src/tenant.ts",
+    "./authorization": "./src/authorization.ts",
+    "./errors": "./src/errors.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:generate:pg": "drizzle-kit generate --config=drizzle.pg.config.ts",
     "db:migrate:pg": "drizzle-kit migrate --config=drizzle.pg.config.ts",
     "db:generate:sqlite": "drizzle-kit generate --config=drizzle.sqlite.config.ts",
     "db:studio": "drizzle-kit studio --config=drizzle.pg.config.ts"
   },
   "dependencies": {
-    "drizzle-orm": "0.45.0"
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.16.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
     "@types/node": "^20.19.43",
+    "@types/pg": "^8.15.0",
     "dotenv": "^16.6.1",
-    "drizzle-kit": "0.31.0"
+    "drizzle-kit": "0.31.0",
+    "vitest": "^3.2.7"
   }
 }

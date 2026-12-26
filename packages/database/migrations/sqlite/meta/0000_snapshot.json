@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7aa9fb1a-9d40-46b9-9819-175ff8db5694",
+  "id": "c0f01333-788c-4a8a-987f-d21b36d2802b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "local_agencies": {
@@ -253,6 +253,15 @@
         }
       },
       "indexes": {
+        "local_cash_movements_payment_uq": {
+          "name": "local_cash_movements_payment_uq",
+          "columns": [
+            "organization_id",
+            "payment_id"
+          ],
+          "isUnique": true,
+          "where": "\"local_cash_movements\".\"payment_id\" is not null"
+        },
         "local_cash_movements_session_date_idx": {
           "name": "local_cash_movements_session_date_idx",
           "columns": [
@@ -357,6 +366,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "closed_by_user_id": {
+          "name": "closed_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "currency": {
           "name": "currency",
           "type": "text",
@@ -389,6 +405,13 @@
         "variance_amount": {
           "name": "variance_amount",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "closing_note": {
+          "name": "closing_note",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -470,6 +493,19 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "local_cash_sessions_closed_by_user_id_local_users_id_fk": {
+          "name": "local_cash_sessions_closed_by_user_id_local_users_id_fk",
+          "tableFrom": "local_cash_sessions",
+          "tableTo": "local_users",
+          "columnsFrom": [
+            "closed_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -479,9 +515,17 @@
           "name": "local_cash_sessions_opening_ck",
           "value": "\"local_cash_sessions\".\"opening_amount\" >= 0"
         },
+        "local_cash_sessions_close_fields_ck": {
+          "name": "local_cash_sessions_close_fields_ck",
+          "value": "\"local_cash_sessions\".\"closed_at\" is null or (\"local_cash_sessions\".\"expected_amount\" is not null and \"local_cash_sessions\".\"counted_amount\" is not null and \"local_cash_sessions\".\"variance_amount\" is not null and \"local_cash_sessions\".\"closed_by_user_id\" is not null)"
+        },
         "local_cash_sessions_variance_ck": {
           "name": "local_cash_sessions_variance_ck",
           "value": "\"local_cash_sessions\".\"variance_amount\" is null or \"local_cash_sessions\".\"variance_amount\" = \"local_cash_sessions\".\"counted_amount\" - \"local_cash_sessions\".\"expected_amount\""
+        },
+        "local_cash_sessions_variance_note_ck": {
+          "name": "local_cash_sessions_variance_note_ck",
+          "value": "\"local_cash_sessions\".\"variance_amount\" is null or \"local_cash_sessions\".\"variance_amount\" = 0 or (\"local_cash_sessions\".\"closing_note\" is not null and trim(\"local_cash_sessions\".\"closing_note\") <> '')"
         }
       }
     },
@@ -523,6 +567,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "driver_id": {
+          "name": "driver_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "reference": {
           "name": "reference",
           "type": "text",
@@ -535,6 +586,41 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "ready_at": {
+          "name": "ready_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "departed_at": {
+          "name": "departed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "confirmed_by_user_id": {
+          "name": "confirmed_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "arrived_at": {
+          "name": "arrived_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "status": {
@@ -623,6 +709,32 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "local_departures_driver_id_local_drivers_id_fk": {
+          "name": "local_departures_driver_id_local_drivers_id_fk",
+          "tableFrom": "local_departures",
+          "tableTo": "local_drivers",
+          "columnsFrom": [
+            "driver_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "local_departures_confirmed_by_user_id_local_users_id_fk": {
+          "name": "local_departures_confirmed_by_user_id_local_users_id_fk",
+          "tableFrom": "local_departures",
+          "tableTo": "local_users",
+          "columnsFrom": [
+            "confirmed_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -631,6 +743,10 @@
         "local_departures_capacity_positive_ck": {
           "name": "local_departures_capacity_positive_ck",
           "value": "\"local_departures\".\"capacity_snapshot\" > 0"
+        },
+        "local_departures_human_confirm_ck": {
+          "name": "local_departures_human_confirm_ck",
+          "value": "\"local_departures\".\"departed_at\" is null or \"local_departures\".\"confirmed_by_user_id\" is not null"
         }
       }
     },
@@ -724,6 +840,68 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "local_drivers": {
+      "name": "local_drivers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "license_number": {
+          "name": "license_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "local_drivers_org_name_idx": {
+          "name": "local_drivers_org_name_idx",
+          "columns": [
+            "organization_id",
+            "full_name"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "local_locations": {
       "name": "local_locations",
       "columns": {
@@ -739,6 +917,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "name": {
@@ -764,7 +949,16 @@
           "default": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "local_locations_org_code_uq": {
+          "name": "local_locations_org_code_uq",
+          "columns": [
+            "organization_id",
+            "code"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -796,6 +990,75 @@
         }
       },
       "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "local_organizations": {
+      "name": "local_organizations",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tagline": {
+          "name": "tagline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Africa/Lubumbashi'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'active'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "local_organizations_slug_uq": {
+          "name": "local_organizations_slug_uq",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -839,6 +1102,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "client_event_id": {
+          "name": "client_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -868,7 +1138,24 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "local_parcel_events_device_client_event_uq": {
+          "name": "local_parcel_events_device_client_event_uq",
+          "columns": [
+            "device_id",
+            "client_event_id"
+          ],
+          "isUnique": true
+        },
+        "local_parcel_events_parcel_time_idx": {
+          "name": "local_parcel_events_parcel_time_idx",
+          "columns": [
+            "parcel_id",
+            "client_occurred_at"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "local_parcel_events_parcel_id_local_parcels_id_fk": {
           "name": "local_parcel_events_parcel_id_local_parcels_id_fk",
@@ -1057,6 +1344,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "handed_over_at": {
+          "name": "handed_over_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -1165,9 +1459,21 @@
           "name": "local_parcels_fee_nonnegative_ck",
           "value": "\"local_parcels\".\"fee_amount\" >= 0"
         },
+        "local_parcels_sequence_positive_ck": {
+          "name": "local_parcels_sequence_positive_ck",
+          "value": "\"local_parcels\".\"local_sequence\" > 0"
+        },
         "local_parcels_weight_positive_ck": {
           "name": "local_parcels_weight_positive_ck",
           "value": "\"local_parcels\".\"weight_grams\" is null or \"local_parcels\".\"weight_grams\" > 0"
+        },
+        "local_parcels_loaded_requires_departure_ck": {
+          "name": "local_parcels_loaded_requires_departure_ck",
+          "value": "\"local_parcels\".\"status\" not in ('loaded', 'in_transit') or \"local_parcels\".\"departure_id\" is not null"
+        },
+        "local_parcels_handed_over_timestamp_ck": {
+          "name": "local_parcels_handed_over_timestamp_ck",
+          "value": "\"local_parcels\".\"handed_over_at\" is null or \"local_parcels\".\"status\" = 'handed_over'"
         }
       }
     },
@@ -1188,6 +1494,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "sale_id": {
           "name": "sale_id",
           "type": "text",
@@ -1202,6 +1515,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "cash_session_id": {
+          "name": "cash_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "device_id": {
           "name": "device_id",
           "type": "text",
@@ -1211,6 +1531,13 @@
         },
         "recorded_by_user_id": {
           "name": "recorded_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_payment_id": {
+          "name": "client_payment_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -1252,8 +1579,30 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "local_payments_device_client_payment_uq": {
+          "name": "local_payments_device_client_payment_uq",
+          "columns": [
+            "device_id",
+            "client_payment_id"
+          ],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {
+        "local_payments_agency_id_local_agencies_id_fk": {
+          "name": "local_payments_agency_id_local_agencies_id_fk",
+          "tableFrom": "local_payments",
+          "tableTo": "local_agencies",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "local_payments_sale_id_local_sales_id_fk": {
           "name": "local_payments_sale_id_local_sales_id_fk",
           "tableFrom": "local_payments",
@@ -1273,6 +1622,19 @@
           "tableTo": "local_parcels",
           "columnsFrom": [
             "parcel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "local_payments_cash_session_id_local_cash_sessions_id_fk": {
+          "name": "local_payments_cash_session_id_local_cash_sessions_id_fk",
+          "tableFrom": "local_payments",
+          "tableTo": "local_cash_sessions",
+          "columnsFrom": [
+            "cash_session_id"
           ],
           "columnsTo": [
             "id"
@@ -1406,6 +1768,10 @@
         "local_route_fares_amount_positive_ck": {
           "name": "local_route_fares_amount_positive_ck",
           "value": "\"local_route_fares\".\"amount\" > 0"
+        },
+        "local_route_fares_dates_ck": {
+          "name": "local_route_fares_dates_ck",
+          "value": "\"local_route_fares\".\"effective_to\" is null or \"local_route_fares\".\"effective_to\" > \"local_route_fares\".\"effective_from\""
         }
       }
     },
@@ -1638,6 +2004,14 @@
             "local_sequence"
           ],
           "isUnique": true
+        },
+        "local_sales_org_reference_uq": {
+          "name": "local_sales_org_reference_uq",
+          "columns": [
+            "organization_id",
+            "reference"
+          ],
+          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1700,6 +2074,10 @@
         "local_sales_total_nonnegative_ck": {
           "name": "local_sales_total_nonnegative_ck",
           "value": "\"local_sales\".\"total_amount\" >= 0"
+        },
+        "local_sales_sequence_positive_ck": {
+          "name": "local_sales_sequence_positive_ck",
+          "value": "\"local_sales\".\"local_sequence\" > 0"
         }
       }
     },
@@ -1791,6 +2169,14 @@
           "autoincrement": false,
           "default": "'valid'"
         },
+        "reprint_count": {
+          "name": "reprint_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -1864,6 +2250,14 @@
         "local_tickets_order_positive_ck": {
           "name": "local_tickets_order_positive_ck",
           "value": "\"local_tickets\".\"boarding_order\" > 0"
+        },
+        "local_tickets_fare_nonnegative_ck": {
+          "name": "local_tickets_fare_nonnegative_ck",
+          "value": "\"local_tickets\".\"fare_amount\" >= 0"
+        },
+        "local_tickets_reprint_nonnegative_ck": {
+          "name": "local_tickets_reprint_nonnegative_ck",
+          "value": "\"local_tickets\".\"reprint_count\" >= 0"
         }
       }
     },
@@ -1971,6 +2365,14 @@
           "columns": [
             "organization_id",
             "code"
+          ],
+          "isUnique": true
+        },
+        "local_vehicles_org_plate_uq": {
+          "name": "local_vehicles_org_plate_uq",
+          "columns": [
+            "organization_id",
+            "plate_number"
           ],
           "isUnique": true
         }
@@ -2117,7 +2519,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "sync_outbox_sequence_positive_ck": {
+          "name": "sync_outbox_sequence_positive_ck",
+          "value": "\"sync_outbox\".\"local_sequence\" > 0"
+        }
+      }
     },
     "sync_state": {
       "name": "sync_state",

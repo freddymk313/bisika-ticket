@@ -1,7 +1,11 @@
 /**
- * Export central Postgres schema and local SQLite schema from explicit entrypoints.
- * Import the driver-specific entrypoint only in the corresponding runtime.
+ * Central exports for @bisika/database.
+ * Import driver-specific entrypoints (@bisika/database/postgres,
+ * @bisika/database/sqlite, @bisika/database/client) in the target runtime.
  */
 export * as postgresSchema from "./schema/postgres/index";
 export * as postgresRelations from "./schema/postgres/relations";
 export * as sqliteSchema from "./schema/sqlite/index";
+export * from "./errors";
+export * from "./authorization";
+export * from "./tenant";
