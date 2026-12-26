@@ -13,6 +13,7 @@ import {
 } from "@bisika/database";
 import type { BisikaPgTransaction } from "@bisika/database/client";
 import { getVerifiedRuntimeDb } from "./db";
+import { getTrustedOrigins } from "./env";
 import { authenticatePlatformRequest, authenticateTenantRequest } from "./auth";
 import { handleApiError } from "./api-response";
 
@@ -44,7 +45,9 @@ export function withTenantApi(
   return async function routeHandler(request: Request): Promise<NextResponse> {
     try {
       const db = await getVerifiedRuntimeDb();
-      const { identity } = await authenticateTenantRequest(request, db);
+      const { identity } = await authenticateTenantRequest(request, db, {
+        trustedOrigins: getTrustedOrigins(),
+      });
       assertPermission(identity, options.permission);
 
       const requestedAgencyId = options.resolveRequestedAgencyId?.(request);
@@ -82,7 +85,9 @@ export function withPlatformApi(
   return async function routeHandler(request: Request): Promise<NextResponse> {
     try {
       const db = await getVerifiedRuntimeDb();
-      const { identity } = await authenticatePlatformRequest(request, db);
+      const { identity } = await authenticatePlatformRequest(request, db, {
+        trustedOrigins: getTrustedOrigins(),
+      });
       assertPlatformPermission(identity, options.permission);
 
       return await withPlatformAdminTx(

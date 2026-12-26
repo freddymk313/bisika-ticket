@@ -1,30 +1,24 @@
 {
   "name": "bisika-ticket",
   "private": true,
-  "scripts": {
-    "dev": "bun run --filter=./apps/web dev",
-    "build": "bun run --filter=./apps/web build",
-    "start": "bun run --filter=./apps/web start",
-    "lint": "bun run --filter=./apps/web lint",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "db:generate:pg": "npm --workspace=packages/database run db:generate:pg",
-    "db:generate:sqlite": "npm --workspace=packages/database run db:generate:sqlite",
-    "db:migrate:pg": "npm --workspace=packages/database run db:migrate:pg"
-  },
-  "devDependencies": {
-    "typescript": "^5"
-  },
+  "packageManager": "pnpm@12.30.1",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
-  "dependencies": {
-    "@electric-sql/pglite": "^0.6.4",
-    "@types/pg": "^8.23.1",
-    "pg": "^8.23.1",
-    "server-only": "^0.0.1",
-    "vitest": "^5.1.2",
-    "zod": "^4.6.7"
+  "scripts": {
+    "dev": "corepack pnpm --config.verify-deps-before-run=false --filter web dev",
+    "build": "corepack pnpm --config.verify-deps-before-run=false --filter web build",
+    "start": "corepack pnpm --config.verify-deps-before-run=false --filter web start",
+    "lint": "corepack pnpm --config.verify-deps-before-run=false --filter web lint",
+    "typecheck": "corepack pnpm --config.verify-deps-before-run=false -r --if-present run typecheck",
+    "test": "corepack pnpm --config.verify-deps-before-run=false -r --if-present run test",
+    "db:generate:pg": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:generate:pg",
+    "db:migrate:pg": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:migrate:pg",
+    "db:generate:sqlite": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:generate:sqlite",
+    "db:studio": "corepack pnpm --config.verify-deps-before-run=false --filter @bisika/database run db:studio"
+  },
+  "devDependencies": {
+    "typescript": "^5"
   }
 }

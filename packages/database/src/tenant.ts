@@ -168,11 +168,22 @@ export interface LoginUserLookupRow {
   passwordHash: string | null;
 }
 
+const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
+const tenantRoleValues = new Set<TenantRole>([
+  "owner",
+  "agency_manager",
+  "ticket_agent",
+  "parcel_agent",
+  "cashier",
+  "viewer",
+]);
+const platformRoleValues = new Set<PlatformRole>(["super_admin", "support", "billing_admin"]);
+
 export async function resolveAuthSessionByTokenHash(
   db: ExecutableTx,
   tokenHash: string,
 ): Promise<ResolvedAuthSessionRow | null> {
-  if (!tokenHash || tokenHash.trim().length < 32) return null;
+  if (!sha256HexSchema.safeParse(tokenHash).success) return null;
   const result = (await db.execute(sql`
     SELECT
       session_id AS "sessionId",
@@ -189,17 +200,32 @@ export async function resolveAuthSessionByTokenHash(
   const row = result?.rows?.[0];
   if (!row) return null;
 
+  const sessionId = uuidSchema.safeParse(row.sessionId);
+  const organizationId = uuidSchema.safeParse(row.organizationId);
+  const userId = uuidSchema.safeParse(row.userId);
+  const role = String(row.role) as TenantRole;
+  if (!sessionId.success || !organizationId.success || !userId.success || !tenantRoleValues.has(role)) {
+    return null;
+  }
+
+  const activeAgencyParsed = row.activeAgencyId
+    ? uuidSchema.safeParse(row.activeAgencyId)
+    : null;
+  const assignedAgencyIds = Array.isArray(row.assignedAgencyIds)
+    ? row.assignedAgencyIds
+        .map(String)
+        .filter((id) => uuidSchema.safeParse(id).success)
+    : [];
+
   return {
-    sessionId: String(row.sessionId),
-    organizationId: String(row.organizationId),
-    userId: String(row.userId),
-    activeAgencyId: row.activeAgencyId ? String(row.activeAgencyId) : null,
-    role: row.role as TenantRole,
+    sessionId: sessionId.data,
+    organizationId: organizationId.data,
+    userId: userId.data,
+    activeAgencyId: activeAgencyParsed?.success ? activeAgencyParsed.data : null,
+    role,
     userStatus: row.userStatus as ResolvedAuthSessionRow["userStatus"],
     orgStatus: row.orgStatus as ResolvedAuthSessionRow["orgStatus"],
-    assignedAgencyIds: Array.isArray(row.assignedAgencyIds)
-      ? row.assignedAgencyIds.map(String)
-      : [],
+    assignedAgencyIds,
   };
 }
 
@@ -207,7 +233,7 @@ export async function resolvePlatformSessionByTokenHash(
   db: ExecutableTx,
   tokenHash: string,
 ): Promise<ResolvedPlatformSessionRow | null> {
-  if (!tokenHash || tokenHash.trim().length < 32) return null;
+  if (!sha256HexSchema.safeParse(tokenHash).success) return null;
   const result = (await db.execute(sql`
     SELECT
       session_id AS "sessionId",
@@ -220,10 +246,17 @@ export async function resolvePlatformSessionByTokenHash(
   const row = result?.rows?.[0];
   if (!row) return null;
 
+  const sessionId = uuidSchema.safeParse(row.sessionId);
+  const platformAdminId = uuidSchema.safeParse(row.platformAdminId);
+  const role = String(row.role) as PlatformRole;
+  if (!sessionId.success || !platformAdminId.success || !platformRoleValues.has(role)) {
+    return null;
+  }
+
   return {
-    sessionId: String(row.sessionId),
-    platformAdminId: String(row.platformAdminId),
-    role: row.role as PlatformRole,
+    sessionId: sessionId.data,
+    platformAdminId: platformAdminId.data,
+    role,
     status: row.status as ResolvedPlatformSessionRow["status"],
   };
 }

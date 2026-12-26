@@ -67,7 +67,7 @@ const MOV_A = "1d000000-0000-4000-8000-000000000001";
 const PLATFORM_ADMIN_ID = "90000000-0000-4000-8000-000000000001";
 const VALID_SESSION_TOKEN_HASH_A = "a".repeat(64);
 const REVOKED_SESSION_TOKEN_HASH_A = "b".repeat(64);
-const VALID_PLATFORM_TOKEN_HASH = "p".repeat(64);
+const VALID_PLATFORM_TOKEN_HASH = "c".repeat(64);
 
 function splitDrizzleStatements(filePath: string): string[] {
   const raw = readFileSync(filePath, "utf8");
